@@ -16,9 +16,14 @@ The farmer picks the crop, photographs a single leaf, and the model classifies i
 **177 plant–disease classes** — with a calibrated confidence score, and an explicit
 **"unsure" answer** instead of a guess when the photo isn't clear enough.
 
-> **Status:** the mobile app (this repo) is a working front-end with a simulated diagnosis
-> pipeline and demo data. The model is fully trained and exported (ONNX); wiring the app to
-> run it on-device is the next milestone — see the [roadmap](#-roadmap).
+> **Status:** the mobile app now runs the trained model **on-device** (ONNX Runtime,
+> real camera/gallery input, calibrated abstention, results saved to history).
+> The model binary itself is not in this repo — drop `agrivision_int8.onnx` +
+> `classes.json` from the Kaggle run output into `assets/model/` and run
+> `node scripts/install-model.mjs` (see [assets/model/README.md](assets/model/README.md)).
+> Without it, the app runs the same flow in a clearly-labelled demo mode.
+> Real inference needs a development build — ONNX Runtime is a native module
+> and does not run in Expo Go.
 
 ---
 
@@ -95,7 +100,14 @@ flowchart LR
 Asking the farmer for the crop first is deliberate: in **crop-known mode** the model's
 macro-F1 rises from 0.847 → **0.908** overall, and to **0.932** on the 19 target crops.
 
-### The 7-stage diagnosis pipeline (as simulated in the app)
+### The 7-stage diagnosis pipeline (in the app)
+
+When the model is installed, the disease stage runs the real ConvNeXt-Tiny
+on-device while the stages animate; when it isn't, the same screens run with
+demo data and say so. The on-device path lives in `src/model/`:
+preprocessing (224×224 resize, JPEG decode, ImageNet normalisation),
+temperature-scaled softmax (T = 0.775), horizontal-flip TTA, crop-known
+restriction when the farmer selected the crop, and abstention below 0.77.
 
 | # | Stage | What happens |
 |---|-------|--------------|
@@ -173,15 +185,16 @@ see [Limitations](#-limitations--responsible-use).
 
 **Planned**
 
-- On-device inference with ONNX Runtime React Native
 - FastAPI backend for accounts, sync and knowledge content
 
 ---
 
 ## 🚀 Getting started
 
-> The app currently runs with demo diagnoses and a simulated pipeline — no backend or
-> model file is needed to explore the UI.
+> No backend or model file is needed to explore the UI — without the model
+> file the diagnosis flow runs in demo mode. For real on-device diagnosis,
+> install the model (next paragraph) and use a development build instead
+> of Expo Go.
 
 ```bash
 git clone https://github.com/Abu-Hojayfa/AgriVision.git
@@ -191,6 +204,17 @@ npx expo start
 ```
 
 Then press `a` for Android, `i` for iOS, or scan the QR code with Expo Go.
+
+**Real on-device diagnosis**
+
+```bash
+# 1. Copy agrivision_int8.onnx + classes.json from the Kaggle run
+#    output into assets/model/
+# 2. Wire them into the bundle:
+node scripts/install-model.mjs
+# 3. Development build (ONNX Runtime is native; Expo Go can't run it):
+npx expo run:android
+```
 
 **Checks**
 
@@ -221,26 +245,31 @@ app/                  Expo Router routes
   diagnosis/          Progress + result screens
 src/
   components/         UI kit (buttons, pills, badges) + diagnosis cards & indicators
-  data/               Demo diagnoses + simulated pipeline stages
+  data/               Demo diagnoses + pipeline stages
   i18n/               English & Bangla strings, I18nContext
-  lib/                NASA POWER client, location, formatting
+  lib/                NASA POWER client, location, formatting, on-device store
+  model/              On-device inference: config, preprocessing, ONNX session,
+                      prediction → diagnosis mapping, generated model bundle
   providers/          Theme + i18n + font loading
   screens/            Screen implementations
   theme/              Design tokens: palettes, typography, spacing
 assets/images/        App icon, hero and placeholder imagery
+assets/model/         Trained model files go here (not in repo — see its README)
+scripts/              install-model.mjs: validates + bundles the model files
 ```
 
 ---
 
 ## 🗺️ Roadmap
 
-**v1.0 — real diagnosis (next)**
-- [ ] On-device inference: bundle `agrivision_int8.onnx` + `classes.json`, run with
-      ONNX Runtime — works offline in the field
-- [ ] Real camera + gallery input (`expo-camera`, `expo-image-picker`) replacing the
+**v1.0 — real diagnosis**
+- [x] On-device inference: bundle `agrivision_int8.onnx` + `classes.json`, run with
+      ONNX Runtime — works offline in the field (model files installed separately,
+      see `assets/model/README.md`)
+- [x] Real camera + gallery input (`expo-image-picker`) replacing the
       demo viewfinder
-- [ ] Abstention UX: below-threshold results show "unsure" with retake guidance
-- [ ] Persist real diagnosis history (AsyncStorage is already a dependency)
+- [x] Abstention UX: below-threshold results show "unsure" with retake guidance
+- [x] Persist real diagnosis history (AsyncStorage, merged into History/Home)
 
 **v1.1 — trust & reach**
 - [ ] More training data for rare classes to clear the macro-F1 ≥ 0.85 release gate

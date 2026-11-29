@@ -30,7 +30,14 @@
     },
     "plugins": [
       "expo-router",
-      "expo-localization"
+      "expo-localization",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "AgriVision uses your photos so you can diagnose a leaf from your gallery.",
+          "cameraPermission": "AgriVision uses the camera so you can photograph a leaf for diagnosis."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

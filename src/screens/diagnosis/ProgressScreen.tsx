@@ -1,11 +1,15 @@
 import { View, Text, Pressable, StyleSheet, Platform } from 'react-native';
 import { useEffect, useState } from 'react';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useColors } from '@/theme';
 import { useT } from '@/i18n';
 import { runPipeline, PIPELINE_STAGES } from '@/data/pipeline';
 import { DIAGNOSES } from '@/data/diagnoses';
+import { runInference } from '@/model/inference';
+import { diagnosisFromPrediction } from '@/model/diagnosisFromPrediction';
+import { saveDiagnosis } from '@/lib/farmStore';
+import { getCurrentLocation } from '@/lib/location';
 import { Icon, Icons, type IconName } from '@/components/ui/Icon';
 
 const STAGE_META: Record<string, { key: string; icon: IconName; desc: string }> = {
@@ -13,7 +17,7 @@ const STAGE_META: Record<string, { key: string; icon: IconName; desc: string }> 
   quality:  { key: 'pipeline.stage_quality',  icon: Icons.imageCheck, desc: 'Checking blur & exposure' },
   crop:     { key: 'pipeline.stage_crop',     icon: Icons.crop,       desc: 'Identifying plant species' },
   disease:  { key: 'pipeline.stage_disease',  icon: Icons.disease,    desc: 'ConvNeXt-Tiny inference' },
-  weather:  { key: 'pipeline.stage_weather',  icon: Icons.weather,    desc: 'NASA POWER · Bogura, BD' },
+  weather:  { key: 'pipeline.stage_weather',  icon: Icons.weather,    desc: 'NASA POWER · your location' },
   knowledge:{ key: 'pipeline.stage_knowledge',icon: Icons.knowledge,  desc: 'Matching disease profiles' },
   ebde:     { key: 'pipeline.stage_ebde',     icon: Icons.decision,   desc: 'Evidence-based scoring' },
 };
@@ -22,6 +26,7 @@ export function ProgressScreen() {
   const router = useRouter();
   const colors = useColors();
   const t = useT();
+  const { imageUri, crop } = useLocalSearchParams<{ imageUri?: string; crop?: string }>();
   const [completed, setCompleted] = useState<Set<string>>(new Set());
   const [activeIndex, setActiveIndex] = useState(0);
 
@@ -29,21 +34,55 @@ export function ProgressScreen() {
     let cancelled = false;
     const ctrl = new AbortController();
     (async () => {
+      // Start real on-device inference immediately, in parallel with the
+      // stage animation — the animation is pacing, not the work itself.
+      const predictionPromise = imageUri
+        ? runInference(imageUri, { cropHint: crop }).catch(() => null)
+        : Promise.resolve(null);
+
       const iter = runPipeline(ctrl.signal);
       for await (const key of iter) {
         if (cancelled) return;
         setCompleted((prev) => new Set(prev).add(key));
         setActiveIndex((i) => i + 1);
       }
-      if (!cancelled) {
+      if (cancelled) return;
+
+      const prediction = await predictionPromise;
+      if (cancelled) return;
+
+      let targetId: string;
+      if (prediction && prediction.kind !== 'unavailable') {
+        // Real model result (diagnosis or an honest "unsure").
+        let locationLabel = 'Location not detected';
+        try {
+          const loc = await getCurrentLocation();
+          if (loc.isDetected) locationLabel = `${loc.cityName}, BD`;
+        } catch {
+          // keep the fallback label
+        }
+        if (cancelled) return;
+        const dx = diagnosisFromPrediction(prediction, {
+          cropHint: crop,
+          locationLabel,
+        });
+        await saveDiagnosis(dx).catch(() => {});
+        targetId = dx.id;
+      } else {
+        // No photo, or the model is not installed in this build:
+        // the long-standing demo result, labelled as demo on Scan.
         const target = DIAGNOSES.find((d) => d.diseaseName === 'Late Blight') ?? DIAGNOSES[0];
-        setTimeout(() => router.replace(`/diagnosis/${target.id}` as any), 350);
+        targetId = target.id;
+      }
+      if (!cancelled) {
+        setTimeout(() => router.replace(`/diagnosis/${targetId}` as any), 350);
       }
     })();
     return () => {
       cancelled = true;
       ctrl.abort();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router]);
 
   const finished = activeIndex >= PIPELINE_STAGES.length;

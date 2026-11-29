@@ -49,7 +49,9 @@ export function DiseaseCard({ diagnosis, onPress, variant = 'compact' }: Props) 
         {variant === 'hero' ? (
           <>
             <Text style={styles.metaDivider}>·</Text>
-            <Text style={styles.metaItem}>SEV {diagnosis.severityPct}%</Text>
+            <Text style={styles.metaItem}>
+              SEV {diagnosis.severityPct == null ? '—' : `${diagnosis.severityPct}%`}
+            </Text>
           </>
         ) : null}
         {onPress ? (

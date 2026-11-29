@@ -9,7 +9,8 @@ import {
 } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter, useFocusEffect } from 'expo-router';
-import { completeFollowUp, listFollowUps, type FollowUp } from '@/lib/farmStore';
+import { completeFollowUp, listFollowUps, listLiveDiagnoses, type FollowUp } from '@/lib/farmStore';
+import type { Diagnosis } from '@/types';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useColors } from '@/theme';
 import { useT } from '@/i18n';
@@ -76,7 +77,9 @@ export function HomeScreen() {
   const router = useRouter();
   const colors = useColors();
   const t = useT();
-  const recent = DIAGNOSES.slice(0, 3);
+  const [liveRecent, setLiveRecent] = useState<Diagnosis[]>([]);
+  // The farmer's own on-device scans come first; demo entries fill the rest.
+  const recent = [...liveRecent, ...DIAGNOSES].slice(0, 3);
   const healthScore = 76;
 
   const [weather, setWeather] = useState<WeatherData>({
@@ -107,6 +110,12 @@ export function HomeScreen() {
   }, []);
 
   useFocusEffect(loadFollowUps);
+
+  useFocusEffect(
+    useCallback(() => {
+      listLiveDiagnoses().then(setLiveRecent).catch(() => {});
+    }, []),
+  );
 
   const greetingKey = getGreetingKey();
 

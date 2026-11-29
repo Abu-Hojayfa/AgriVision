@@ -164,7 +164,7 @@ export const en = {
     cropChilli: 'CHILLI',
     cropOther: 'OTHER',
     startDiagnosis: 'Start diagnosis',
-    footnote: 'DEMO MODE · Uploads a fabricated result after ~6 s.',
+    footnote: 'On-device diagnosis works offline. Builds without the model file run in demo mode.',
   },
 
   // Result screen

@@ -7,7 +7,7 @@ import {
   Platform,
   Share,
 } from 'react-native';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -17,8 +17,9 @@ import { ConfidenceBar } from '@/components/indicators/ConfidenceBar';
 import { StatusPill } from '@/components/ui/StatusPill';
 import { Icon, Icons, type IconName } from '@/components/ui/Icon';
 import { getDiagnosis } from '@/data/diagnoses';
+import type { Diagnosis } from '@/types';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
-import { addFollowUp } from '@/lib/farmStore';
+import { addFollowUp, getLiveDiagnosis } from '@/lib/farmStore';
 import { formatTimestamp } from '@/lib/format';
 
 const TOMATO_DISEASE_IMG = require('../../../assets/images/tomato-disease.png');
@@ -62,8 +63,44 @@ export function ResultScreen() {
   const router = useRouter();
   const colors = useColors();
   const t = useT();
-  const diagnosis = getDiagnosis(id ?? '');
+  const demoDiagnosis = getDiagnosis(id ?? '');
+  const [liveDiagnosis, setLiveDiagnosis] = useState<Diagnosis | undefined>(undefined);
+  const [liveChecked, setLiveChecked] = useState(false);
   const [followUpSet, setFollowUpSet] = useState(false);
+
+  // Real on-device results live in AsyncStorage, not the demo data set.
+  useEffect(() => {
+    if (demoDiagnosis || !id) {
+      setLiveChecked(true);
+      return;
+    }
+    let cancelled = false;
+    getLiveDiagnosis(id)
+      .then((found) => {
+        if (!cancelled) {
+          setLiveDiagnosis(found);
+          setLiveChecked(true);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setLiveChecked(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [demoDiagnosis, id]);
+
+  const diagnosis = demoDiagnosis ?? liveDiagnosis;
+
+  if (!diagnosis && !liveChecked) {
+    return (
+      <SafeAreaView style={[styles.root, { backgroundColor: colors.paper }]} edges={['top']}>
+        <View style={styles.notFound}>
+          <Text style={[styles.notFoundTitle, { color: colors.ink }]}>Loading…</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   if (!diagnosis) {
     return (
@@ -159,7 +196,9 @@ export function ResultScreen() {
             <View style={[styles.metaItem, { backgroundColor: colors.paper, borderColor: colors.rule }]}>
               <Icon name="alert-circle-outline" size="sm" color={colors.statusModerate} />
               <Text style={[styles.metaLabel, { color: colors.inkMute }]}>SEVERITY</Text>
-              <Text style={[styles.metaValue, { color: colors.ink }]}>{diagnosis.severityPct}%</Text>
+              <Text style={[styles.metaValue, { color: colors.ink }]}>
+                {diagnosis.severityPct == null ? '—' : `${diagnosis.severityPct}%`}
+              </Text>
             </View>
             <View style={[styles.metaItem, { backgroundColor: colors.paper, borderColor: colors.rule }]}>
               <Icon name="map-marker-outline" size="sm" color={colors.accent} />
@@ -242,7 +281,7 @@ export function ResultScreen() {
                 onPress={() => {
                   const pct = Math.round(diagnosis.confidenceScore * 100);
                   Share.share({
-                    message: `AgriVision — ${diagnosis.crop}: ${diagnosis.diseaseName} (${pct}% confidence). Severity ${diagnosis.severityPct}%, risk ${diagnosis.riskLevel}. ${diagnosis.location}, ${formatTimestamp(diagnosis.capturedAt)}.`,
+                    message: `AgriVision — ${diagnosis.crop}: ${diagnosis.diseaseName} (${pct}% confidence). ${diagnosis.severityPct == null ? '' : `Severity ${diagnosis.severityPct}%, `}risk ${diagnosis.riskLevel}. ${diagnosis.location}, ${formatTimestamp(diagnosis.capturedAt)}.`,
                   }).catch(() => {});
                 }}
               />

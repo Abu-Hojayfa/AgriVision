@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import type { Diagnosis } from '../types';
 
 /**
  * On-device store for the farmer's own records: diary entries, damage
@@ -35,6 +36,7 @@ const KEYS = {
   diary: '@agrivision/diary',
   damage: '@agrivision/damage-reports',
   followUps: '@agrivision/follow-ups',
+  diagnoses: '@agrivision/diagnoses',
 } as const;
 
 async function readAll<T>(key: string): Promise<T[]> {
@@ -120,4 +122,24 @@ export async function completeFollowUp(id: string): Promise<void> {
     KEYS.followUps,
     items.map((i) => (i.id === id ? { ...i, done: true } : i)),
   );
+}
+
+// ── Live diagnoses (real on-device model results) ────────────────────
+export async function saveDiagnosis(diagnosis: Diagnosis): Promise<Diagnosis> {
+  const items = await readAll<Diagnosis>(KEYS.diagnoses);
+  await writeAll(KEYS.diagnoses, [
+    diagnosis,
+    ...items.filter((d) => d.id !== diagnosis.id),
+  ]);
+  return diagnosis;
+}
+
+export async function listLiveDiagnoses(): Promise<Diagnosis[]> {
+  const items = await readAll<Diagnosis>(KEYS.diagnoses);
+  return items.sort((a, b) => b.capturedAt.localeCompare(a.capturedAt));
+}
+
+export async function getLiveDiagnosis(id: string): Promise<Diagnosis | undefined> {
+  const items = await readAll<Diagnosis>(KEYS.diagnoses);
+  return items.find((d) => d.id === id);
 }

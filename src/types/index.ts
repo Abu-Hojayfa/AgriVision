@@ -20,17 +20,24 @@ export interface Diagnosis {
   diseaseScientific: string | null;
   confidenceBand: ConfidenceBand;
   confidenceScore: number;       // 0–1
-  severityPct: number;            // 0–100
+  /**
+   * 0–100, or null when severity was not measured. The classifier only
+   * names the disease — it does not measure lesion coverage — so live
+   * on-device diagnoses carry null here rather than an invented number.
+   * Demo diagnoses carry editorial values.
+   */
+  severityPct: number | null;
   riskLevel: RiskLevel;
   recommendations: Recommendation[];
   capturedAt: string;             // ISO
   location: string;
   imageHint: string;              // abstract description, no real photo
+  /** Weather at scan time, or null when none was attached (on-device scans). */
   weather: {
     tempC: number;
     humidityPct: number;
     rainfallMm: number;
-  };
+  } | null;
   evidence: {
     visionSymptoms: string[];
     weatherFactors: string[];

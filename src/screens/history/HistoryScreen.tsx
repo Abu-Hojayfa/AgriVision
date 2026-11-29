@@ -7,13 +7,16 @@ import {
   Platform,
 } from 'react-native';
 import { Image } from 'expo-image';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useCallback, useState } from 'react';
 import { useColors } from '@/theme';
 import { useT } from '@/i18n';
 import { StatusPill } from '@/components/ui/StatusPill';
 import { Icon } from '@/components/ui/Icon';
 import { DIAGNOSES } from '@/data/diagnoses';
+import { listLiveDiagnoses } from '@/lib/farmStore';
+import type { Diagnosis } from '@/types';
 import { formatRelativeShort } from '@/lib/format';
 
 const EMPTY_HISTORY_IMG = require('../../../assets/images/empty-history.png');
@@ -36,7 +39,15 @@ export function HistoryScreen() {
   const router = useRouter();
   const colors = useColors();
   const t = useT();
-  const sorted = [...DIAGNOSES].sort(
+  const [live, setLive] = useState<Diagnosis[]>([]);
+
+  useFocusEffect(
+    useCallback(() => {
+      listLiveDiagnoses().then(setLive).catch(() => {});
+    }, []),
+  );
+
+  const sorted = [...live, ...DIAGNOSES].sort(
     (a, b) => new Date(b.capturedAt).getTime() - new Date(a.capturedAt).getTime(),
   );
 

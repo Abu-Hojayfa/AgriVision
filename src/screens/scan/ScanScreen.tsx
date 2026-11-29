@@ -7,12 +7,14 @@ import {
   ScrollView,
 } from 'react-native';
 import { Image } from 'expo-image';
+import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useState } from 'react';
 import { useColors } from '@/theme';
 import { useT } from '@/i18n';
 import { Icon, Icons } from '@/components/ui/Icon';
+import { getModelStatus } from '@/model/inference';
 
 const CROPS = ['Tomato', 'Potato', 'Rice', 'Wheat', 'Maize', 'Chilli', 'Other'];
 const SCAN_PLACEHOLDER = require('../../../assets/images/scan-placeholder.png');
@@ -28,9 +30,43 @@ export function ScanScreen() {
   const colors = useColors();
   const t = useT();
   const [selectedCrop, setSelectedCrop] = useState('Tomato');
+  const [imageUri, setImageUri] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const modelStatus = getModelStatus();
+
+  async function pickFromCamera() {
+    setNotice(null);
+    const perm = await ImagePicker.requestCameraPermissionsAsync();
+    if (!perm.granted) {
+      setNotice('Camera permission was not given. You can still pick a photo from the gallery.');
+      return;
+    }
+    const result = await ImagePicker.launchCameraAsync({
+      mediaTypes: ['images'],
+      quality: 1,
+    });
+    if (!result.canceled && result.assets[0]?.uri) setImageUri(result.assets[0].uri);
+  }
+
+  async function pickFromGallery() {
+    setNotice(null);
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) {
+      setNotice('Gallery permission was not given. You can still take a photo with the camera.');
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      quality: 1,
+    });
+    if (!result.canceled && result.assets[0]?.uri) setImageUri(result.assets[0].uri);
+  }
 
   function startDiagnosis() {
-    router.replace('/diagnosis/progress');
+    router.push({
+      pathname: '/diagnosis/progress',
+      params: { imageUri: imageUri ?? '', crop: selectedCrop },
+    } as any);
   }
 
   return (
@@ -54,14 +90,27 @@ export function ScanScreen() {
           <View style={[styles.cornerBL, { borderColor: colors.accent }]} />
           <View style={[styles.cornerBR, { borderColor: colors.accent }]} />
 
-          <Image source={SCAN_PLACEHOLDER} style={styles.placeholderImg} contentFit="contain" />
-          <Text style={[styles.viewfinderLabel, { color: colors.ink }]}>LIVE PREVIEW</Text>
-          <Text style={[styles.viewfinderHint, { color: colors.inkMute }]}>Camera off in demo build</Text>
+          {imageUri ? (
+            <>
+              <Image source={{ uri: imageUri }} style={styles.previewImg} contentFit="cover" />
+              <View style={[styles.previewBadge, { backgroundColor: colors.accent }]}>
+                <Text style={styles.previewBadgeText}>PHOTO READY</Text>
+              </View>
+            </>
+          ) : (
+            <>
+              <Image source={SCAN_PLACEHOLDER} style={styles.placeholderImg} contentFit="contain" />
+              <Text style={[styles.viewfinderLabel, { color: colors.ink }]}>NO PHOTO YET</Text>
+              <Text style={[styles.viewfinderHint, { color: colors.inkMute }]}>
+                Take a photo or pick one from the gallery
+              </Text>
+            </>
+          )}
 
           {/* Gallery button */}
           <Pressable
             style={[styles.galleryBtn, { backgroundColor: colors.paper }]}
-            onPress={() => {}}
+            onPress={pickFromGallery}
           >
             <Icon name={Icons.gallery} size="sm" color={colors.accent} />
             <Text style={[styles.galleryText, { color: colors.accent }]}>Gallery</Text>
@@ -93,7 +142,7 @@ export function ScanScreen() {
                     elevation: 6,
                   }),
             }]}
-            onPress={startDiagnosis}
+            onPress={pickFromCamera}
           >
             <Icon name={Icons.camera} size="xl" color="#FFFFFF" />
             <Text style={styles.captureBtnText}>Take Photo</Text>
@@ -101,12 +150,29 @@ export function ScanScreen() {
 
           <Pressable
             style={[styles.captureAlt, { backgroundColor: colors.paperDeep, borderColor: colors.rule }]}
-            onPress={startDiagnosis}
+            onPress={pickFromGallery}
           >
             <Icon name={Icons.gallery} size="lg" color={colors.accent} />
             <Text style={[styles.captureAltText, { color: colors.ink }]}>From Gallery</Text>
           </Pressable>
         </View>
+
+        {notice && (
+          <Text style={[styles.notice, { color: colors.statusModerate }]}>{notice}</Text>
+        )}
+
+        {/* ── Diagnose ────────────────────── */}
+        {imageUri && (
+          <Pressable
+            style={[styles.diagnoseBtn, { backgroundColor: colors.accent }]}
+            onPress={startDiagnosis}
+          >
+            <Icon name={Icons.disease} size="lg" color="#FFFFFF" />
+            <Text style={styles.diagnoseBtnText}>
+              {modelStatus === 'ready' ? 'Diagnose this leaf' : 'Diagnose (demo mode)'}
+            </Text>
+          </Pressable>
+        )}
 
         {/* ── Crop selection ──────────────── */}
         <View style={styles.section}>
@@ -153,7 +219,13 @@ export function ScanScreen() {
         </View>
 
         {/* ── Footer note ─────────────────── */}
-        <Text style={[styles.footnote, { color: colors.inkMute }]}>{t('scan.footnote')}</Text>
+        <Text style={[styles.footnote, { color: colors.inkMute }]}>
+          {modelStatus === 'ready'
+            ? 'On-device model ready · diagnosis works offline, no photo leaves the phone.'
+            : modelStatus === 'runtime-unavailable'
+              ? 'Model installed, but this build cannot run it — use a development build (not Expo Go) for real diagnosis. Showing the demo flow for now.'
+              : 'Demo mode · the trained model file is not installed in this build yet (see assets/model/README.md). Results are demo data.'}
+        </Text>
 
       </ScrollView>
     </SafeAreaView>
@@ -217,6 +289,27 @@ const styles = StyleSheet.create({
     borderColor: '#2E7D32', borderRadius: 2,
   },
   placeholderImg: { width: 70, height: 70, opacity: 0.4 },
+  previewImg: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' },
+  previewBadge: {
+    position: 'absolute',
+    top: 14,
+    left: 14,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 10,
+  },
+  previewBadgeText: { fontSize: 10, fontWeight: '800', letterSpacing: 1, color: '#FFFFFF' },
+  notice: { fontSize: 12, fontWeight: '600', marginTop: 12, lineHeight: 17 },
+  diagnoseBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    paddingVertical: 16,
+    borderRadius: 16,
+    marginTop: 12,
+  },
+  diagnoseBtnText: { fontSize: 15, fontWeight: '800', color: '#FFFFFF' },
   viewfinderLabel: { fontSize: 12, fontWeight: '800', letterSpacing: 1.5, marginTop: 10 },
   viewfinderHint: { fontSize: 11, marginTop: 3 },
   galleryBtn: {
