@@ -1,7 +1,7 @@
 /**
  * Automatic Device Location Service
  * Resolves current user latitude, longitude, and city/region name.
- * Uses IP Geolocation API with fallback to Bogura regional baseline.
+ * Uses IP Geolocation API with fallback to Dhaka (capital baseline).
  */
 
 export interface LocationCoords {
@@ -12,11 +12,11 @@ export interface LocationCoords {
   isDetected: boolean;
 }
 
-export const DEFAULT_BOGURA_LOCATION: LocationCoords = {
-  latitude: 24.8465,
-  longitude: 89.3777,
-  cityName: 'BOGURA',
-  regionName: 'Rajshahi Division',
+export const DEFAULT_FALLBACK_LOCATION: LocationCoords = {
+  latitude: 23.8103,
+  longitude: 90.4125,
+  cityName: 'DHAKA',
+  regionName: 'Dhaka Division',
   isDetected: false,
 };
 
@@ -48,8 +48,8 @@ export async function getCurrentLocation(): Promise<LocationCoords> {
       };
     }
   } catch (err) {
-    console.warn('[Location Service] Detection fallback to Bogura baseline:', err);
+    console.warn('[Location Service] Detection fallback to Dhaka baseline:', err);
   }
 
-  return DEFAULT_BOGURA_LOCATION;
+  return DEFAULT_FALLBACK_LOCATION;
 }

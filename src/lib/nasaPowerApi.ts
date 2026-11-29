@@ -15,9 +15,10 @@ export interface WeatherData {
   fetchedAt: string;
 }
 
-// Bogura, Bangladesh coordinates (default region for AgriVision)
-const BOGURA_LAT = 24.8465;
-const BOGURA_LON = 89.3777;
+// Dhaka, Bangladesh coordinates (fallback when no location is supplied;
+// callers normally pass the user's detected coordinates)
+const DEFAULT_LAT = 23.8103;
+const DEFAULT_LON = 90.4125;
 
 /**
  * Format a Date object into YYYYMMDD string for NASA POWER API.
@@ -34,9 +35,9 @@ function formatDate(date: Date): string {
  * Uses community=AG and parameters T2M, RH2M, PRECTOTCORR, WS2M.
  */
 export async function fetchNasaPowerWeather(
-  lat: number = BOGURA_LAT,
-  lon: number = BOGURA_LON,
-  locationName: string = 'BOGURA'
+  lat: number = DEFAULT_LAT,
+  lon: number = DEFAULT_LON,
+  locationName: string = 'DHAKA'
 ): Promise<WeatherData> {
   const today = new Date();
   // NASA POWER updates daily data with ~1-2 day latency, so we query past 3 days to guarantee data

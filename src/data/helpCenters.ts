@@ -1,10 +1,13 @@
 /**
- * Nearby-help directory for the Bogura pilot area.
+ * Nearby-help directory.
  *
  * The call-centre number is the real national service (Krishi Call Centre,
- * run by the Agriculture Information Service / DAE). The local entries are
- * representative pilot data — replace with verified listings per upazila
- * before launch; the shape is what the UI depends on.
+ * run by the Agriculture Information Service / DAE). The place entries are
+ * national service types every farmer has near them — an upazila agriculture
+ * office, a union SAAO, a plant clinic, input dealers. Their Directions
+ * buttons run "near me" map searches, so results follow the user's own
+ * location instead of any fixed district. `distanceKm` is null until real
+ * per-user distances are computed.
  */
 
 export const KRISHI_CALL_CENTRE = {
@@ -18,7 +21,7 @@ export interface HelpPlace {
   kind: 'office' | 'officer' | 'dealer' | 'clinic';
   name: string;
   detail: string;
-  distanceKm: number;
+  distanceKm: number | null;
   phone: string | null;
   mapQuery: string;
 }
@@ -27,46 +30,46 @@ export const HELP_PLACES: HelpPlace[] = [
   {
     id: 'uao-bogura-sadar',
     kind: 'office',
-    name: 'Upazila Agriculture Office, Bogura Sadar',
-    detail: 'Department of Agricultural Extension — free advice, disease confirmation, subsidy information.',
-    distanceKm: 2.4,
+    name: 'Upazila Agriculture Office',
+    detail: 'Your upazila office of the Department of Agricultural Extension — free advice, disease confirmation, subsidy information.',
+    distanceKm: null,
     phone: null,
-    mapQuery: 'Upazila Agriculture Office Bogura Sadar',
+    mapQuery: 'Upazila Agriculture Office near me',
   },
   {
     id: 'saao-template',
     kind: 'officer',
     name: 'Your Union SAAO',
     detail: 'The Sub-Assistant Agriculture Officer for your union visits farms in your area. Reach them through the Union Parishad office.',
-    distanceKm: 0.8,
+    distanceKm: null,
     phone: null,
     mapQuery: 'Union Parishad office near me',
   },
   {
     id: 'clinic-template',
     kind: 'clinic',
-    name: 'Plant Clinic Day — Bogura Sadar',
+    name: 'Plant Clinic Day',
     detail: 'Bring a diseased plant sample; extension staff diagnose on the spot. Held on market days at the upazila office.',
-    distanceKm: 2.4,
+    distanceKm: null,
     phone: null,
-    mapQuery: 'Upazila Agriculture Office Bogura Sadar',
+    mapQuery: 'Upazila Agriculture Office near me',
   },
   {
     id: 'dealer-1',
     kind: 'dealer',
-    name: 'Bogura Krishi Bhandar',
+    name: 'Agri Input Dealer',
     detail: 'Seeds, fertiliser and crop-protection products. Ask for the product by its generic name, not only a brand.',
-    distanceKm: 1.6,
+    distanceKm: null,
     phone: null,
-    mapQuery: 'agricultural input shop Bogura',
+    mapQuery: 'agricultural input shop near me',
   },
   {
     id: 'dealer-2',
     kind: 'dealer',
-    name: 'Sadar Agro Traders',
-    detail: 'Crop-protection products and sprayer parts. Check the registration number on every packet before paying.',
-    distanceKm: 3.1,
+    name: 'Sprayer & Equipment Repair',
+    detail: 'Sprayer parts, nozzles and pump repair. A leaking sprayer wastes chemical and money — fix it before the season.',
+    distanceKm: null,
     phone: null,
-    mapQuery: 'pesticide shop Bogura',
+    mapQuery: 'agricultural machinery repair near me',
   },
 ];

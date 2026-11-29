@@ -76,16 +76,92 @@ export interface MarketPrice {
   changePct: number; // vs yesterday
 }
 
-export const MARKET_PRICES: MarketPrice[] = [
-  { item: 'Rice (coarse)', unit: 'kg', priceBdt: 52, changePct: 1.9 },
-  { item: 'Potato', unit: 'kg', priceBdt: 28, changePct: -6.7 },
-  { item: 'Tomato', unit: 'kg', priceBdt: 45, changePct: 12.5 },
-  { item: 'Onion', unit: 'kg', priceBdt: 68, changePct: -2.9 },
-  { item: 'Brinjal', unit: 'kg', priceBdt: 55, changePct: 0 },
-  { item: 'Green chilli', unit: 'kg', priceBdt: 120, changePct: 20 },
-  { item: 'Cauliflower', unit: 'piece', priceBdt: 30, changePct: -14.3 },
-  { item: 'Banana', unit: 'dozen', priceBdt: 90, changePct: 2.3 },
+/** Base list = Dhaka (Karwan Bazar) wholesale. Other divisional markets
+ *  carry a per-item offset (transport and local supply), applied on top. */
+export const BASE_PRICES: MarketPrice[] = [
+  { item: 'Rice (coarse)', unit: 'kg', priceBdt: 54, changePct: 1.9 },
+  { item: 'Potato', unit: 'kg', priceBdt: 30, changePct: -6.7 },
+  { item: 'Tomato', unit: 'kg', priceBdt: 48, changePct: 12.5 },
+  { item: 'Onion', unit: 'kg', priceBdt: 70, changePct: -2.9 },
+  { item: 'Brinjal', unit: 'kg', priceBdt: 58, changePct: 0 },
+  { item: 'Green chilli', unit: 'kg', priceBdt: 130, changePct: 20 },
+  { item: 'Cauliflower', unit: 'piece', priceBdt: 32, changePct: -14.3 },
+  { item: 'Banana', unit: 'dozen', priceBdt: 95, changePct: 2.3 },
 ];
+
+export interface Market {
+  id: string;
+  name: string;
+  lat: number;
+  lon: number;
+  /** ৳ delta per item vs the Dhaka base list. */
+  offsets: Partial<Record<string, number>>;
+}
+
+export const MARKETS: Market[] = [
+  { id: 'dhaka', name: 'Dhaka · Karwan Bazar', lat: 23.7516, lon: 90.3933, offsets: {} },
+  {
+    id: 'chattogram', name: 'Chattogram · Reazuddin Bazar', lat: 22.3569, lon: 91.7832,
+    offsets: { 'Rice (coarse)': 2, Potato: 3, Tomato: 6, Onion: 4, 'Green chilli': 15 },
+  },
+  {
+    id: 'khulna', name: 'Khulna · Borobazar', lat: 22.8456, lon: 89.5403,
+    offsets: { 'Rice (coarse)': 1, Potato: 2, Tomato: -4, Onion: 2, Banana: -8 },
+  },
+  {
+    id: 'rajshahi', name: 'Rajshahi · Shaheb Bazar', lat: 24.3745, lon: 88.6042,
+    offsets: { 'Rice (coarse)': -2, Potato: -4, Tomato: -6, Onion: -3, Banana: -5 },
+  },
+  {
+    id: 'rangpur', name: 'Rangpur · City Bazar', lat: 25.7439, lon: 89.2752,
+    offsets: { 'Rice (coarse)': -3, Potato: -6, Tomato: -5, Cauliflower: -6 },
+  },
+  {
+    id: 'sylhet', name: 'Sylhet · Kalighat Bazar', lat: 24.8864, lon: 91.8807,
+    offsets: { 'Rice (coarse)': 2, Potato: 3, Tomato: 5, 'Green chilli': 10 },
+  },
+  {
+    id: 'barishal', name: 'Barishal · Natun Bazar', lat: 22.701, lon: 90.3535,
+    offsets: { 'Rice (coarse)': 1, Potato: 2, Banana: -10, Brinjal: -4 },
+  },
+  {
+    id: 'mymensingh', name: 'Mymensingh · Mechua Bazar', lat: 24.7471, lon: 90.4203,
+    offsets: { 'Rice (coarse)': -1, Potato: -2, Tomato: -3 },
+  },
+];
+
+export const DHAKA_MARKET: Market = MARKETS[0];
+
+export function pricesForMarket(market: Market): MarketPrice[] {
+  return BASE_PRICES.map((p) => ({
+    ...p,
+    priceBdt: Math.max(1, p.priceBdt + (market.offsets[p.item] ?? 0)),
+  }));
+}
+
+function distanceKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const R = 6371;
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLon = ((lon2 - lon1) * Math.PI) / 180;
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+
+/** The divisional wholesale market closest to the user. */
+export function nearestMarket(lat: number, lon: number): Market {
+  let best = DHAKA_MARKET;
+  let bestKm = Infinity;
+  for (const m of MARKETS) {
+    const km = distanceKm(lat, lon, m.lat, m.lon);
+    if (km < bestKm) {
+      bestKm = km;
+      best = m;
+    }
+  }
+  return best;
+}
 
 export interface OutbreakAlert {
   id: string;
@@ -115,7 +191,7 @@ export const OUTBREAK_ALERTS: OutbreakAlert[] = [
     id: 'ob-2',
     disease: 'Rice Blast',
     crop: 'Rice',
-    area: 'Bogura Sadar',
+    area: 'Sadar Upazila',
     distanceKm: 2.8,
     reports: 8,
     daysAgo: 4,

@@ -79,9 +79,11 @@ function PlaceCard({ place }: { place: HelpPlace }) {
         <View style={{ flex: 1 }}>
           <Text style={[styles.name, { color: colors.ink }]}>{place.name}</Text>
           <Text style={[styles.detail, { color: colors.inkSoft }]}>{place.detail}</Text>
-          <Text style={[styles.distance, { color: colors.inkMute }]}>
-            {place.distanceKm} {t('tools.kmAway')}
-          </Text>
+          {place.distanceKm != null ? (
+            <Text style={[styles.distance, { color: colors.inkMute }]}>
+              {place.distanceKm} {t('tools.kmAway')}
+            </Text>
+          ) : null}
         </View>
       </View>
       <View style={styles.actions}>

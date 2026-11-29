@@ -85,7 +85,7 @@ export function HomeScreen() {
     rainfallMm: 4,
     windKmh: 6,
     source: 'NASA POWER',
-    locationName: 'BOGURA',
+    locationName: 'DHAKA',
     fetchedAt: new Date().toISOString(),
   });
 
