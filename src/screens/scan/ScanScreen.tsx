@@ -35,30 +35,40 @@ export function ScanScreen() {
 
   async function pickFromCamera() {
     setNotice(null);
-    const perm = await ImagePicker.requestCameraPermissionsAsync();
-    if (!perm.granted) {
-      setNotice('Camera permission was not given. You can still pick a photo from the gallery.');
-      return;
+    try {
+      const perm = await ImagePicker.requestCameraPermissionsAsync();
+      if (!perm.granted) {
+        setNotice(t('scan.permCamera'));
+        return;
+      }
+      const result = await ImagePicker.launchCameraAsync({
+        mediaTypes: ['images'],
+        quality: 1,
+      });
+      if (!result.canceled && result.assets[0]?.uri) setImageUri(result.assets[0].uri);
+    } catch {
+      // A native failure must never be silent — the farmer taps "camera"
+      // and nothing happens is the worst possible outcome.
+      setNotice(t('scan.cameraFailed'));
     }
-    const result = await ImagePicker.launchCameraAsync({
-      mediaTypes: ['images'],
-      quality: 1,
-    });
-    if (!result.canceled && result.assets[0]?.uri) setImageUri(result.assets[0].uri);
   }
 
   async function pickFromGallery() {
     setNotice(null);
-    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) {
-      setNotice('Gallery permission was not given. You can still take a photo with the camera.');
-      return;
+    try {
+      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!perm.granted) {
+        setNotice(t('scan.permGallery'));
+        return;
+      }
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        quality: 1,
+      });
+      if (!result.canceled && result.assets[0]?.uri) setImageUri(result.assets[0].uri);
+    } catch {
+      setNotice(t('scan.galleryFailed'));
     }
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      quality: 1,
-    });
-    if (!result.canceled && result.assets[0]?.uri) setImageUri(result.assets[0].uri);
   }
 
   function startDiagnosis() {

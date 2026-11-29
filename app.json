@@ -32,6 +32,12 @@
       "expo-router",
       "expo-localization",
       [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "AgriVision uses your location for local weather, spray windows and nearby help."
+        }
+      ],
+      [
         "expo-image-picker",
         {
           "photosPermission": "AgriVision uses your photos so you can diagnose a leaf from your gallery.",

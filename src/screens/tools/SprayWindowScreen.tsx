@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ScrollView, View, Text, StyleSheet, ActivityIndicator } from 'react-native';
+import { ScrollView, View, Text, StyleSheet, ActivityIndicator, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useColors } from '@/theme';
 import { useT } from '@/i18n';
@@ -27,22 +27,24 @@ function assess(w: WeatherData, t: (key: string) => string): Assessment {
   const reasons: string[] = [];
   let score = 0; // 0 = good, 1 = caution, 2 = avoid
 
-  if (w.rainfallMm >= 1) {
+  // A null reading means NASA had no valid data for it — the rule is
+  // skipped, never judged on an invented number.
+  if (w.rainfallMm != null && w.rainfallMm >= 1) {
     reasons.push(t('tools.reasonRain'));
     score = 2;
   }
-  if (w.windKmh >= 20) {
+  if (w.windKmh != null && w.windKmh >= 20) {
     reasons.push(t('tools.reasonWind'));
     score = 2;
-  } else if (w.windKmh >= 12) {
+  } else if (w.windKmh != null && w.windKmh >= 12) {
     reasons.push(t('tools.reasonWind'));
     score = Math.max(score, 1);
   }
-  if (w.tempC >= 35) {
+  if (w.tempC != null && w.tempC >= 35) {
     reasons.push(t('tools.reasonHot'));
     score = Math.max(score, 1);
   }
-  if (w.humidityPct >= 85 && score < 2) {
+  if (w.humidityPct != null && w.humidityPct >= 85 && score < 2) {
     reasons.push(t('tools.reasonHumid'));
   }
   if (reasons.length === 0) {
@@ -104,12 +106,22 @@ export function SprayWindowScreen() {
     <SafeAreaView style={[styles.root, { backgroundColor: colors.paper }]} edges={['top']}>
       <ScreenHeader eyebrow={t('tools.sprayEyebrow')} title={t('tools.sprayTitle')} />
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
-        {loading || !weather || !result ? (
+        {loading ? (
           <View style={styles.loading}>
             <ActivityIndicator color={colors.accent} />
             <Text style={[styles.loadingText, { color: colors.inkMute }]}>
               {t('tools.sprayChecking')}
             </Text>
+          </View>
+        ) : !weather || !result ? (
+          <View style={styles.loading}>
+            <Icon name="weather-cloudy-alert" size={40} color={colors.inkMute} />
+            <Text style={[styles.loadingText, { color: colors.inkMute }]}>
+              {t('tools.weatherFailed')}
+            </Text>
+            <Pressable onPress={load} style={[styles.retryBtn, { backgroundColor: colors.accent }]}>
+              <Text style={styles.retryText}>{t('tools.retry')}</Text>
+            </Pressable>
           </View>
         ) : (
           <>
@@ -122,10 +134,10 @@ export function SprayWindowScreen() {
             </View>
 
             <View style={styles.metricsRow}>
-              <Metric label={t('home.temp')} value={`${Math.round(weather.tempC)}${t('home.degC')}`} />
-              <Metric label={t('home.hum')} value={`${Math.round(weather.humidityPct)}${t('home.pct')}`} />
-              <Metric label={t('home.rain')} value={`${weather.rainfallMm}${t('home.mm')}`} />
-              <Metric label={t('home.wind')} value={`${Math.round(weather.windKmh)} ${t('home.kmh')}`} />
+              <Metric label={t('home.temp')} value={weather.tempC != null ? `${Math.round(weather.tempC)}${t('home.degC')}` : '—'} />
+              <Metric label={t('home.hum')} value={weather.humidityPct != null ? `${Math.round(weather.humidityPct)}${t('home.pct')}` : '—'} />
+              <Metric label={t('home.rain')} value={weather.rainfallMm != null ? `${weather.rainfallMm}${t('home.mm')}` : '—'} />
+              <Metric label={t('home.wind')} value={weather.windKmh != null ? `${Math.round(weather.windKmh)} ${t('home.kmh')}` : '—'} />
             </View>
 
             <SectionLabel>{t('tools.bestWindowLabel')}</SectionLabel>
@@ -162,7 +174,9 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   scroll: { padding: 20, paddingBottom: 40 },
   loading: { alignItems: 'center', paddingTop: 80, gap: 14 },
-  loadingText: { fontSize: 14 },
+  loadingText: { fontSize: 14, textAlign: 'center', lineHeight: 20, paddingHorizontal: 12 },
+  retryBtn: { paddingHorizontal: 22, paddingVertical: 11, borderRadius: 10, marginTop: 4 },
+  retryText: { color: '#FFFFFF', fontSize: 13.5, fontWeight: '700' },
   verdictCard: { borderRadius: 16, padding: 22, alignItems: 'center', gap: 8, marginBottom: 18 },
   verdictText: { color: '#FFFFFF', fontSize: 22, fontWeight: '800', textAlign: 'center' },
   verdictPlace: { color: '#FFFFFFCC', fontSize: 12, fontWeight: '600' },

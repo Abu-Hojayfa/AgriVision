@@ -10,14 +10,15 @@ import {
   Linking,
   Alert,
 } from 'react-native';
-import { Image } from 'expo-image';
 import Constants from 'expo-constants';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useColors } from '@/theme';
 import { useT } from '@/i18n';
 import { Icon } from '@/components/ui/Icon';
+import { Avatar } from '@/components/ui/Avatar';
 import { CROP_OPTIONS } from '@/data/crops';
+import { getCurrentLocation } from '@/lib/location';
 import {
   getPrefs,
   getProfile,
@@ -30,7 +31,6 @@ import {
   type UserProfile,
 } from '@/lib/farmStore';
 
-const FARMER_AVATAR = require('../../../assets/images/farmer-avatar.png');
 
 /**
  * Profile — the farmer's OWN data only.
@@ -92,6 +92,15 @@ export function ProfileScreen() {
   const toggleCrop = (crop: string) =>
     setDraftCrops((prev) => (prev.includes(crop) ? prev.filter((c) => c !== crop) : [...prev, crop]));
 
+  // Fill the district from the phone's GPS instead of typing it.
+  const fillFromGps = async () => {
+    const loc = await getCurrentLocation().catch(() => null);
+    if (loc?.isDetected) {
+      const pretty = loc.cityName.charAt(0) + loc.cityName.slice(1).toLowerCase();
+      setDraftDistrict(pretty);
+    }
+  };
+
   const onReminders = async (value: boolean) => {
     setReminders(value);
     const current = await getPrefs().catch(() => null);
@@ -118,7 +127,7 @@ export function ProfileScreen() {
         {/* Farmer card */}
         <View style={[styles.card, { backgroundColor: colors.paperDeep, borderColor: colors.rule }]}>
           <View style={styles.farmerHeader}>
-            <Image source={FARMER_AVATAR} style={styles.avatar} />
+            <Avatar name={profile.name} size={56} />
             <View style={styles.farmerInfo}>
               <Text style={[styles.farmerNameText, { color: colors.ink }]}>
                 {profile.name || t('profile.guestName')}
@@ -167,6 +176,10 @@ export function ProfileScreen() {
                 placeholderTextColor={colors.inkMute}
                 style={[styles.input, { backgroundColor: colors.paper, borderColor: colors.rule, color: colors.ink }]}
               />
+              <Pressable onPress={fillFromGps} style={styles.locBtn}>
+                <Icon name="crosshairs-gps" size={15} color={colors.accent} />
+                <Text style={[styles.locBtnText, { color: colors.accent }]}>{t('profile.useLocation')}</Text>
+              </Pressable>
               <Text style={[styles.fieldLabel, { color: colors.inkMute }]}>{t('profile.cropsLabel')}</Text>
               <Text style={[styles.fieldHint, { color: colors.inkMute }]}>{t('profile.cropsHint')}</Text>
               <View style={styles.cropWrap}>
@@ -295,7 +308,7 @@ const styles = StyleSheet.create({
   card: { borderRadius: 18, padding: 16, borderWidth: 1, marginBottom: 16 },
 
   farmerHeader: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  avatar: { width: 56, height: 56, borderRadius: 28 },
+
   farmerInfo: { flex: 1, gap: 2 },
   farmerNameText: { fontSize: 17, fontWeight: '700' },
   farmerRoleText: { fontSize: 12, fontWeight: '500', lineHeight: 16 },
@@ -325,6 +338,8 @@ const styles = StyleSheet.create({
   editForm: { marginTop: 16, gap: 6 },
   fieldLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 0.6, marginTop: 8 },
   fieldHint: { fontSize: 11, lineHeight: 15 },
+  locBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8 },
+  locBtnText: { fontSize: 12.5, fontWeight: '700' },
   input: {
     borderWidth: 1,
     borderRadius: 10,

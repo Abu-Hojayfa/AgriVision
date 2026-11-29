@@ -23,12 +23,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useColors } from '@/theme';
 import { useT, useI18n } from '@/i18n';
 import { StatusPill } from '@/components/ui/StatusPill';
+import { Avatar } from '@/components/ui/Avatar';
 import { Icon, Icons } from '@/components/ui/Icon';
 import { formatRelativeLong } from '@/lib/format';
 import { fetchNasaPowerWeather, type WeatherData } from '@/lib/nasaPowerApi';
 import { getCurrentLocation } from '@/lib/location';
 
-const FARMER_AVATAR = require('../../../assets/images/farmer-avatar.png');
 const FARM_HERO = require('../../../assets/images/farm-hero.png');
 
 interface WeatherTileProps {
@@ -87,21 +87,20 @@ export function HomeScreen() {
   const healthyCount = liveRecent.filter((d) => d.diseaseName === 'Healthy').length;
   const healthyPct = totalScans > 0 ? Math.round((healthyCount / totalScans) * 100) : 0;
 
-  const [weather, setWeather] = useState<WeatherData>({
-    tempC: 31,
-    humidityPct: 82,
-    rainfallMm: 4,
-    windKmh: 6,
-    source: 'NASA POWER',
-    locationName: 'DHAKA',
-    fetchedAt: new Date().toISOString(),
-  });
+  // null until NASA POWER answers; there are no placeholder numbers —
+  // a failed fetch shows "unavailable", not an invented 31°C.
+  const [weather, setWeather] = useState<WeatherData | null>(null);
+  const [weatherDone, setWeatherDone] = useState(false);
 
   useEffect(() => {
     async function loadData() {
-      const loc = await getCurrentLocation();
-      const wData = await fetchNasaPowerWeather(loc.latitude, loc.longitude, loc.cityName);
-      setWeather(wData);
+      try {
+        const loc = await getCurrentLocation();
+        const wData = await fetchNasaPowerWeather(loc.latitude, loc.longitude, loc.cityName);
+        setWeather(wData);
+      } finally {
+        setWeatherDone(true);
+      }
     }
     loadData();
   }, []);
@@ -133,10 +132,10 @@ export function HomeScreen() {
         {/* ── Header ──────────────────────────────── */}
         <View style={styles.header}>
           <Pressable style={styles.headerLeft} onPress={() => router.push('/(tabs)/profile')}>
-            <Image source={FARMER_AVATAR} style={styles.avatar} />
+            <Avatar name={profile?.name} size={44} />
             <View style={styles.headerText}>
               <Text style={[styles.eyebrow, { color: colors.inkMute }]}>
-                {t('app.name')} · {weather.locationName}
+                {t('app.name')}{weather ? ` · ${weather.locationName}` : ''}
               </Text>
               <Text style={[styles.greeting, { color: colors.ink }]}>
                 {t(`greeting.${greetingKey}` as any)}
@@ -215,18 +214,26 @@ export function HomeScreen() {
         <View style={{ marginHorizontal: 20, marginTop: 16 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
             <Text style={{ fontSize: 10, fontWeight: '700', color: colors.inkMute, letterSpacing: 0.8 }}>
-              NASA POWER API · {weather.locationName}
+              NASA POWER API{weather ? ` · ${weather.locationName}` : ''}
             </Text>
-            <Text style={{ fontSize: 10, fontWeight: '600', color: colors.accent }}>
-              {weather.source}
+            {weather ? (
+              <Text style={{ fontSize: 10, fontWeight: '600', color: colors.accent }}>
+                {weather.source}
+              </Text>
+            ) : null}
+          </View>
+          {weather ? (
+            <View style={styles.sectionRow}>
+              <WeatherTile icon="thermometer" value={`${weather.tempC ?? '—'}`} unit="°C" label="TEMP" color="#E53935" />
+              <WeatherTile icon="water-percent" value={`${weather.humidityPct ?? '—'}`} unit="%" label="HUM" color="#1E88E5" />
+              <WeatherTile icon="weather-rainy" value={`${weather.rainfallMm ?? '—'}`} unit="mm" label="RAIN" color="#039BE5" />
+              <WeatherTile icon="weather-windy" value={`${weather.windKmh ?? '—'}`} unit="km/h" label="WIND" color="#43A047" />
+            </View>
+          ) : (
+            <Text style={{ fontSize: 12.5, color: colors.inkMute, paddingVertical: 6 }}>
+              {weatherDone ? t('home.weatherUnavailable') : '…'}
             </Text>
-          </View>
-          <View style={styles.sectionRow}>
-            <WeatherTile icon="thermometer" value={`${weather.tempC}`} unit="°C" label="TEMP" color="#E53935" />
-            <WeatherTile icon="water-percent" value={`${weather.humidityPct}`} unit="%" label="HUM" color="#1E88E5" />
-            <WeatherTile icon="weather-rainy" value={`${weather.rainfallMm}`} unit="mm" label="RAIN" color="#039BE5" />
-            <WeatherTile icon="weather-windy" value={`${weather.windKmh}`} unit="km/h" label="WIND" color="#43A047" />
-          </View>
+          )}
         </View>
 
         {/* ── Scan Crop Leaf Card ────────────────────────── */}
@@ -405,7 +412,7 @@ const styles = StyleSheet.create({
   headerText: { gap: 2 },
   eyebrow: { fontSize: 11, fontWeight: '600', letterSpacing: 0.5 },
   greeting: { fontSize: 18, fontWeight: '700' },
-  avatar: { width: 44, height: 44, borderRadius: 22 },
+
   iconBtn: {
     width: 40,
     height: 40,
