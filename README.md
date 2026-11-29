@@ -16,13 +16,11 @@ The farmer picks the crop, photographs a single leaf, and the model classifies i
 **177 plant–disease classes** — with a calibrated confidence score, and an explicit
 **"unsure" answer** instead of a guess when the photo isn't clear enough.
 
-> **Status:** the mobile app now runs the trained model **on-device** (ONNX Runtime,
-> real camera/gallery input, calibrated abstention, results saved to history).
-> `classes.json` + `inference_config.json` from the run output are committed in
-> `assets/model/`, and the bundle wiring is generated — the one remaining step
-> is committing the `agrivision_int8.onnx` binary itself into `assets/model/`
-> (see [assets/model/README.md](assets/model/README.md)); add it before
-> building, since the generated bundle references it.
+> **Status:** the mobile app runs the trained model **on-device** (ONNX Runtime,
+> real camera/gallery input, calibrated abstention, scan photos and results
+> saved to history). Everything needed is committed: `agrivision_int8.onnx`,
+> `classes.json` and `inference_config.json` all live in `assets/model/`
+> (see [assets/model/README.md](assets/model/README.md)).
 > Real inference needs a development build — ONNX Runtime is a native module
 > and does not run in Expo Go.
 >
