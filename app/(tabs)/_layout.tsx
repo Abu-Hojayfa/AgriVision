@@ -54,7 +54,7 @@ export default function TabsLayout() {
             <Icon
               name={focused ? 'home-variant' : Icons.home}
               size={24}
-              color={focused ? colors.accent : color}
+              color={focused ? colors.accent : typeof color === 'string' ? color : undefined}
             />
           ),
         }}
@@ -67,7 +67,7 @@ export default function TabsLayout() {
             <Icon
               name={focused ? 'book-open-page-variant' : Icons.log}
               size={24}
-              color={focused ? colors.accent : color}
+              color={focused ? colors.accent : typeof color === 'string' ? color : undefined}
             />
           ),
         }}
@@ -87,7 +87,7 @@ export default function TabsLayout() {
             <Icon
               name={focused ? 'microphone' : Icons.ask}
               size={24}
-              color={focused ? colors.accent : color}
+              color={focused ? colors.accent : typeof color === 'string' ? color : undefined}
             />
           ),
         }}
@@ -100,7 +100,7 @@ export default function TabsLayout() {
             <Icon
               name={focused ? 'account-circle' : Icons.profile}
               size={24}
-              color={focused ? colors.accent : color}
+              color={focused ? colors.accent : typeof color === 'string' ? color : undefined}
             />
           ),
         }}

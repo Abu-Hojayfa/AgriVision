@@ -11,7 +11,7 @@ function RootStack() {
 
   const inner = (
     <View style={[styles.root, { backgroundColor: colors.paper }]}>
-      <StatusBar style={isDark ? 'light' : 'dark'} backgroundColor={colors.paper} />
+      <StatusBar style={isDark ? 'light' : 'dark'} />
       <Stack
         screenOptions={{
           headerShown: false,

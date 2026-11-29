@@ -421,7 +421,11 @@ const styles = StyleSheet.create({
   heroImgWrap: { borderRadius: 14, overflow: 'hidden', height: 160, marginBottom: 4 },
   heroImg: { width: '100%', height: '100%' },
   heroImgOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
     backgroundColor: 'rgba(14,46,18,0.25)',
   },
   heroCropRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },

@@ -19,7 +19,6 @@
     "isolatedModules": true,
     "moduleDetection": "force",
     "strict": true,
-    "baseUrl": ".",
     "paths": {
       "@/*": [
         "./src/*"
