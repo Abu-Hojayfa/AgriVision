@@ -17,7 +17,7 @@ import { Icon, Icons, type IconName } from '@/components/ui/Icon';
 import { getDiagnosis } from '@/data/diagnoses';
 import { formatTimestamp } from '@/lib/format';
 
-const TOMATO_DISEASE_IMG = require('../../../assets/images/tomato-disease.jpg');
+const TOMATO_DISEASE_IMG = require('../../../assets/images/tomato-disease.png');
 
 const BAND_COLOR: Record<string, string> = {
   high: '#2E7D32',

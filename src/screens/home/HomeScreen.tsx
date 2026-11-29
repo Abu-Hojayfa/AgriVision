@@ -20,7 +20,7 @@ import { fetchNasaPowerWeather, type WeatherData } from '@/lib/nasaPowerApi';
 import { getCurrentLocation } from '@/lib/location';
 
 const FARMER_AVATAR = require('../../../assets/images/farmer-avatar.png');
-const FARM_HERO = require('../../../assets/images/farm-hero.jpg');
+const FARM_HERO = require('../../../assets/images/farm-hero.png');
 
 const RISK_COLORS: Record<string, string> = {
   severe: '#991B1B',
