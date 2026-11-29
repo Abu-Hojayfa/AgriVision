@@ -18,10 +18,11 @@ The farmer picks the crop, photographs a single leaf, and the model classifies i
 
 > **Status:** the mobile app now runs the trained model **on-device** (ONNX Runtime,
 > real camera/gallery input, calibrated abstention, results saved to history).
-> The model binary itself is not in this repo — drop `agrivision_int8.onnx` +
-> `classes.json` from the Kaggle run output into `assets/model/` and run
-> `node scripts/install-model.mjs` (see [assets/model/README.md](assets/model/README.md)).
-> Without it, the app runs the same flow in a clearly-labelled demo mode.
+> `classes.json` + `inference_config.json` from the run output are committed in
+> `assets/model/`, and the bundle wiring is generated — the one remaining step
+> is committing the `agrivision_int8.onnx` binary itself into `assets/model/`
+> (see [assets/model/README.md](assets/model/README.md)); add it before
+> building, since the generated bundle references it.
 > Real inference needs a development build — ONNX Runtime is a native module
 > and does not run in Expo Go.
 

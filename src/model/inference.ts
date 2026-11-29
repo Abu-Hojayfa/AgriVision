@@ -188,9 +188,17 @@ export async function runInference(
     });
 
     let pool = scored;
-    const hint = opts?.cropHint?.trim().toLowerCase();
+    const rawHint = opts?.cropHint?.trim().toLowerCase();
+    // The UI's crop names don't all match the label set's plant names.
+    const CROP_ALIASES: Record<string, string> = {
+      maize: 'corn',
+      chilli: 'pepper',
+      chili: 'pepper',
+      brinjal: 'eggplant',
+    };
+    const hint = rawHint ? (CROP_ALIASES[rawHint] ?? rawHint) : undefined;
     if (hint && hint !== 'other') {
-      const inCrop = scored.filter((s) => s.crop.toLowerCase() === hint);
+      const inCrop = scored.filter((s) => s.crop.toLowerCase().replace(/\s+/g, '_') === hint);
       if (inCrop.length >= 2) pool = inCrop;
     }
     const top3 = [...pool].sort((a, b) => b.probability - a.probability).slice(0, 3);
