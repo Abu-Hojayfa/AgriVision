@@ -69,10 +69,7 @@ export function ResultScreen() {
   // Results only ever come from the on-device store — there is no demo
   // dataset to fall back to. An unknown id shows the not-found state.
   useEffect(() => {
-    if (!id) {
-      setLiveChecked(true);
-      return;
-    }
+    if (!id) return;
     let cancelled = false;
     getLiveDiagnosis(id)
       .then((found) => {
@@ -91,7 +88,7 @@ export function ResultScreen() {
 
   const diagnosis = liveDiagnosis;
 
-  if (!diagnosis && !liveChecked) {
+  if (!diagnosis && !liveChecked && id) {
     return (
       <SafeAreaView style={[styles.root, { backgroundColor: colors.paper }]} edges={['top']}>
         <View style={styles.notFound}>

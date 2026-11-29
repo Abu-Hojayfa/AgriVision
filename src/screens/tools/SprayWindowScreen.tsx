@@ -74,9 +74,23 @@ export function SprayWindowScreen() {
     }
   }, []);
 
+  // Initial load: state updates happen only after awaits (the button-driven
+  // load() above may set state synchronously; an effect body may not).
   useEffect(() => {
-    load();
-  }, [load]);
+    let cancelled = false;
+    (async () => {
+      try {
+        const loc = await getCurrentLocation();
+        const w = await fetchNasaPowerWeather(loc.latitude, loc.longitude, loc.cityName);
+        if (!cancelled) setWeather(w);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const result = weather ? assess(weather, t) : null;
   const verdictKey =
