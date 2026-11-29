@@ -102,7 +102,7 @@ export default function TabsLayout() {
           title: t('tabs.ask'),
           tabBarIcon: ({ color, focused }) => (
             <Icon
-              name={focused ? 'microphone' : Icons.ask}
+              name={focused ? 'comment-question' : Icons.ask}
               size={24}
               color={focused ? colors.accent : typeof color === 'string' ? color : undefined}
             />

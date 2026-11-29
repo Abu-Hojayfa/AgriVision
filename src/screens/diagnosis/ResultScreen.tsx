@@ -41,7 +41,7 @@ function categoryIcon(cat: string): IconName {
     case 'treatment': return Icons.bacteria;
     case 'prevention': return Icons.shieldCheck;
     case 'monitoring': return Icons.imageCheck;
-    case 'consultation': return Icons.mic;
+    case 'consultation': return Icons.phone;
     default: return Icons.alert;
   }
 }

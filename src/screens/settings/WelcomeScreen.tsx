@@ -137,7 +137,7 @@ const styles = StyleSheet.create({
   eyebrow: { fontSize: 11, fontWeight: '700', letterSpacing: 1 },
   appName: { fontSize: 20, fontWeight: '800' },
 
-  title: { fontSize: 24, fontWeight: '800', lineHeight: 31 },
+  title: { fontSize: 22, fontWeight: '800', lineHeight: 29 },
   sub: { fontSize: 14, lineHeight: 20, marginTop: 8, marginBottom: 20 },
 
   card: { borderRadius: 16, padding: 16, borderWidth: 1, marginBottom: 14 },

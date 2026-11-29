@@ -55,11 +55,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   titles: { flex: 1 },
+  // Type spec (app-wide): page eyebrow = 11/700, ls 1, accent;
+  // tab-root titles = 22/800; stack titles (here) = 20/700.
   eyebrow: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '700',
-    letterSpacing: 1.2,
+    letterSpacing: 1,
     textTransform: 'uppercase',
   },
-  title: { fontSize: 19, fontWeight: '700', marginTop: 1 },
+  title: { fontSize: 20, fontWeight: '700', marginTop: 1 },
 });

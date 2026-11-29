@@ -100,7 +100,7 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   eyebrow: { fontSize: 11, fontWeight: '700', letterSpacing: 1 },
-  title: { fontSize: 20, fontWeight: '800' },
+  title: { fontSize: 22, fontWeight: '800' },
 
   note: { fontSize: 13, lineHeight: 19, marginTop: 16 },
 

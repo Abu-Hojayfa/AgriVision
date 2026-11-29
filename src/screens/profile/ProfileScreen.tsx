@@ -290,7 +290,7 @@ const styles = StyleSheet.create({
 
   topHeader: { paddingTop: 16, paddingBottom: 12 },
   topEyebrow: { fontSize: 11, fontWeight: '700', letterSpacing: 0.8, textTransform: 'uppercase' },
-  topTitle: { fontSize: 24, fontWeight: '800', marginTop: 2 },
+  topTitle: { fontSize: 22, fontWeight: '800', marginTop: 2 },
 
   card: { borderRadius: 18, padding: 16, borderWidth: 1, marginBottom: 16 },
 

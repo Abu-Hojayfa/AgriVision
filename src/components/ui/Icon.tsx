@@ -61,7 +61,7 @@ export const Icons = {
   // Navigation
   home: 'home-variant-outline',
   log: 'book-open-page-variant-outline',
-  ask: 'microphone-outline',
+  ask: 'comment-question-outline',
   // Scan
   camera: 'camera-outline',
   gallery: 'image-multiple-outline',
@@ -91,9 +91,10 @@ export const Icons = {
   weather: 'weather-partly-rainy',
   knowledge: 'book-search-outline',
   decision: 'scale-balance',
-  // Ask
+  // Ask / expert help
   mic: 'microphone',
   micSlash: 'microphone-off',
+  phone: 'phone',
   // Profile / settings
   profile: 'account-circle-outline',
   cog: 'cog-outline',
