@@ -4,10 +4,10 @@ import {
   View,
   Text,
   Pressable,
-  Image,
   StyleSheet,
   Platform,
 } from 'react-native';
+import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useColors } from '@/theme';
@@ -20,7 +20,7 @@ import { fetchNasaPowerWeather, type WeatherData } from '@/lib/nasaPowerApi';
 import { getCurrentLocation } from '@/lib/location';
 
 const FARMER_AVATAR = require('../../../assets/images/farmer-avatar.png');
-const FARM_HERO = require('../../../assets/images/farm-hero.png');
+const FARM_HERO = require('../../../assets/images/farm-hero.jpg');
 
 const RISK_COLORS: Record<string, string> = {
   severe: '#991B1B',
@@ -110,7 +110,7 @@ export function HomeScreen() {
 
         {/* ── Farm Health Hero ─────────────────────── */}
         <View style={styles.heroWrapper}>
-          <Image source={FARM_HERO} style={styles.heroImage} resizeMode="cover" />
+          <Image source={FARM_HERO} style={styles.heroImage} contentFit="cover" />
           {/* Deep gradient overlay */}
           <View style={styles.heroGradientTop} />
           <View style={styles.heroGradientBottom} />

@@ -3,10 +3,10 @@ import {
   View,
   Text,
   Pressable,
-  Image,
   StyleSheet,
   Platform,
 } from 'react-native';
+import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useColors } from '@/theme';
@@ -73,7 +73,7 @@ export function HistoryScreen() {
         {/* ── List ───────────────────────── */}
         {sorted.length === 0 ? (
           <View style={styles.empty}>
-            <Image source={EMPTY_HISTORY_IMG} style={styles.emptyImg} resizeMode="contain" />
+            <Image source={EMPTY_HISTORY_IMG} style={styles.emptyImg} contentFit="contain" />
             <Text style={[styles.emptyTitle, { color: colors.ink }]}>No Diagnoses Yet</Text>
             <Text style={[styles.emptySub, { color: colors.inkMute }]}>
               Your previous crop scans and disease history will appear here.

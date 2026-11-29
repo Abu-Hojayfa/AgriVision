@@ -3,10 +3,10 @@ import {
   View,
   Text,
   Pressable,
-  Image,
   StyleSheet,
   Platform,
 } from 'react-native';
+import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useColors } from '@/theme';
@@ -17,7 +17,7 @@ import { Icon, Icons, type IconName } from '@/components/ui/Icon';
 import { getDiagnosis } from '@/data/diagnoses';
 import { formatTimestamp } from '@/lib/format';
 
-const TOMATO_DISEASE_IMG = require('../../../assets/images/tomato-disease.png');
+const TOMATO_DISEASE_IMG = require('../../../assets/images/tomato-disease.jpg');
 
 const BAND_COLOR: Record<string, string> = {
   high: '#2E7D32',
@@ -108,7 +108,7 @@ export function ResultScreen() {
               <Image
                 source={TOMATO_DISEASE_IMG}
                 style={styles.heroImg}
-                resizeMode="cover"
+                contentFit="cover"
               />
               <View style={styles.heroImgOverlay} />
             </View>

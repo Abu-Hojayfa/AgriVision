@@ -17,6 +17,7 @@ export const bn = {
   tabs: {
     home: 'হোম',
     history: 'ইতিহাস',
+    scan: 'স্ক্যান',
     ask: 'জিজ্ঞাসা',
     profile: 'প্রোফাইল',
   },

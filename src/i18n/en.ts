@@ -16,6 +16,7 @@ export const en = {
   tabs: {
     home: 'Home',
     history: 'History',
+    scan: 'Scan',
     ask: 'Ask',
     profile: 'Profile',
   },

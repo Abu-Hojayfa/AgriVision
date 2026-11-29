@@ -1,4 +1,5 @@
-import { ScrollView, View, Text, Image, StyleSheet } from 'react-native';
+import { ScrollView, View, Text, StyleSheet } from 'react-native';
+import { Image } from 'expo-image';
 import Constants from 'expo-constants';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useT, useI18n, type Locale } from '@/i18n';
@@ -21,7 +22,7 @@ export function SettingsScreen() {
       <ScrollView showsVerticalScrollIndicator={false} className="px-lg pb-xxl">
         {/* Profile / App Header */}
         <View className="py-md border-b border-rule mb-lg flex-row items-center gap-md">
-          <Image source={APP_LOGO} style={styles.logo} resizeMode="contain" />
+          <Image source={APP_LOGO} style={styles.logo} contentFit="contain" />
           <View>
             <Text className="text-[20px] font-extrabold text-ink">{t('app.name')}</Text>
             <Text className="text-[12px] text-ink-mute">Agricultural Decision Support Platform</Text>

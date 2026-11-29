@@ -3,13 +3,13 @@ import {
   ScrollView,
   View,
   Text,
-  Image,
   Pressable,
   Switch,
   StyleSheet,
   Linking,
   Alert,
 } from 'react-native';
+import { Image } from 'expo-image';
 import Constants from 'expo-constants';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useColors, useTheme, type ThemeMode } from '@/theme';
@@ -264,7 +264,7 @@ export function ProfileScreen() {
         {/* About App & Privacy Safety */}
         <View style={[styles.card, { backgroundColor: colors.paperDeep, borderColor: colors.rule }]}>
           <View style={styles.brandHeader}>
-            <Image source={APP_LOGO} style={styles.appLogo} resizeMode="contain" />
+            <Image source={APP_LOGO} style={styles.appLogo} contentFit="contain" />
             <View>
               <Text style={[styles.brandTitle, { color: colors.ink }]}>{t('settings.title')}</Text>
               <Text style={[styles.brandSub, { color: colors.inkMute }]}>Agricultural Decision Support Platform</Text>

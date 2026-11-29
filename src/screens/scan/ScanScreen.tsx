@@ -2,11 +2,11 @@ import {
   View,
   Text,
   Pressable,
-  Image,
   StyleSheet,
   Platform,
   ScrollView,
 } from 'react-native';
+import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useState } from 'react';
@@ -54,7 +54,7 @@ export function ScanScreen() {
           <View style={[styles.cornerBL, { borderColor: colors.accent }]} />
           <View style={[styles.cornerBR, { borderColor: colors.accent }]} />
 
-          <Image source={SCAN_PLACEHOLDER} style={styles.placeholderImg} resizeMode="contain" />
+          <Image source={SCAN_PLACEHOLDER} style={styles.placeholderImg} contentFit="contain" />
           <Text style={[styles.viewfinderLabel, { color: colors.ink }]}>LIVE PREVIEW</Text>
           <Text style={[styles.viewfinderHint, { color: colors.inkMute }]}>Camera off in demo build</Text>
 
