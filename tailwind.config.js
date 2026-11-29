@@ -4,6 +4,7 @@ const { palette } = require('./src/theme/colors');
 const { fontFamilies, fontSizes } = require('./src/theme/typography-tokens');
 
 module.exports = {
+  darkMode: 'class',
   content: [
     './app/**/*.{ts,tsx}',
     './src/**/*.{ts,tsx}',

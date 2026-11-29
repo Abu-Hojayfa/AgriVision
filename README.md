@@ -25,6 +25,14 @@ The farmer picks the crop, photographs a single leaf, and the model classifies i
 > building, since the generated bundle references it.
 > Real inference needs a development build — ONNX Runtime is a native module
 > and does not run in Expo Go.
+>
+> **Design & honesty pass:** light/dark themes that follow the phone by
+> default (user can override in Settings), a one-tap EN/বাংলা switch on Home,
+> an About screen with the full disclaimer, and no placeholder content —
+> the demo farmer, demo diagnoses, fake alerts and simulated chat are gone.
+> Profile, Home stats and History show only the farmer's own real data;
+> the Ask tab is a curated offline field guide, and Outbreak Alerts became
+> a Seasonal Watch computed from the crop calendar.
 
 ---
 

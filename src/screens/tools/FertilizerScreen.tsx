@@ -26,7 +26,12 @@ export function FertilizerScreen() {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
         <Text style={[styles.intro, { color: colors.inkSoft }]}>{t('tools.fertIntro')}</Text>
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.cropScroll}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.cropScroll}
+          contentContainerStyle={styles.cropScrollContent}
+        >
           <SegmentedControl
             options={FERTILISER_PLANS.map((p) => ({ value: p.crop, label: p.crop }))}
             value={crop}
@@ -69,7 +74,12 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   scroll: { padding: 20, paddingBottom: 40 },
   intro: { fontSize: 14, lineHeight: 20, marginBottom: 20 },
-  cropScroll: { marginBottom: 8 },
+  // Full-bleed horizontal scroller: negative margins cancel the screen
+  // padding so chips can scroll edge-to-edge, while the content padding
+  // keeps the first/last chip 20px from the screen edge at rest — without
+  // this the end chips sat flush against the edge (0 x-padding).
+  cropScroll: { marginBottom: 8, marginHorizontal: -20 },
+  cropScrollContent: { paddingHorizontal: 20 },
   season: { fontSize: 12, fontWeight: '700', letterSpacing: 0.6, marginBottom: 18 },
   input: {
     borderWidth: 1,

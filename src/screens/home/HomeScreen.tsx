@@ -9,27 +9,27 @@ import {
 } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter, useFocusEffect } from 'expo-router';
-import { completeFollowUp, listFollowUps, listLiveDiagnoses, type FollowUp } from '@/lib/farmStore';
+import {
+  completeFollowUp,
+  getPrefs,
+  getProfile,
+  listFollowUps,
+  listLiveDiagnoses,
+  type FollowUp,
+  type UserProfile,
+} from '@/lib/farmStore';
 import type { Diagnosis } from '@/types';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useColors } from '@/theme';
-import { useT } from '@/i18n';
+import { useT, useI18n } from '@/i18n';
 import { StatusPill } from '@/components/ui/StatusPill';
 import { Icon, Icons } from '@/components/ui/Icon';
-import { DIAGNOSES } from '@/data/diagnoses';
 import { formatRelativeLong } from '@/lib/format';
 import { fetchNasaPowerWeather, type WeatherData } from '@/lib/nasaPowerApi';
 import { getCurrentLocation } from '@/lib/location';
 
 const FARMER_AVATAR = require('../../../assets/images/farmer-avatar.png');
 const FARM_HERO = require('../../../assets/images/farm-hero.png');
-
-const RISK_COLORS: Record<string, string> = {
-  severe: '#991B1B',
-  high: '#EF4444',
-  medium: '#F59E0B',
-  low: '#16A34A',
-};
 
 interface WeatherTileProps {
   icon: string;
@@ -77,10 +77,15 @@ export function HomeScreen() {
   const router = useRouter();
   const colors = useColors();
   const t = useT();
+  const { locale, setLocale } = useI18n();
   const [liveRecent, setLiveRecent] = useState<Diagnosis[]>([]);
-  // The farmer's own on-device scans come first; demo entries fill the rest.
-  const recent = [...liveRecent, ...DIAGNOSES].slice(0, 3);
-  const healthScore = 76;
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [remindersOn, setRemindersOn] = useState(true);
+  // Only the farmer's own on-device scans — no demo entries anywhere.
+  const recent = liveRecent.slice(0, 3);
+  const totalScans = liveRecent.length;
+  const healthyCount = liveRecent.filter((d) => d.diseaseName === 'Healthy').length;
+  const healthyPct = totalScans > 0 ? Math.round((healthyCount / totalScans) * 100) : 0;
 
   const [weather, setWeather] = useState<WeatherData>({
     tempC: 31,
@@ -114,6 +119,8 @@ export function HomeScreen() {
   useFocusEffect(
     useCallback(() => {
       listLiveDiagnoses().then(setLiveRecent).catch(() => {});
+      getProfile().then(setProfile).catch(() => {});
+      getPrefs().then((p) => setRemindersOn(p.followUpReminders)).catch(() => {});
     }, []),
   );
 
@@ -125,20 +132,37 @@ export function HomeScreen() {
 
         {/* ── Header ──────────────────────────────── */}
         <View style={styles.header}>
-          <View style={styles.headerLeft}>
+          <Pressable style={styles.headerLeft} onPress={() => router.push('/(tabs)/profile')}>
             <Image source={FARMER_AVATAR} style={styles.avatar} />
             <View style={styles.headerText}>
               <Text style={[styles.eyebrow, { color: colors.inkMute }]}>
                 {t('app.name')} · {weather.locationName}
               </Text>
               <Text style={[styles.greeting, { color: colors.ink }]}>
-                {t(`greeting.${greetingKey}` as any)} 👋
+                {t(`greeting.${greetingKey}` as any)}
+                {profile?.name ? `, ${profile.name.split(' ').slice(-1)[0]}` : ''} 👋
               </Text>
             </View>
-          </View>
-          <Pressable style={[styles.iconBtn, { backgroundColor: colors.paperDeep }]}>
-            <Icon name="bell-outline" size="md" color={colors.ink} />
           </Pressable>
+          {/* Quick language switch — one tap, no settings trip */}
+          <View style={[styles.langSwitch, { backgroundColor: colors.paperDeep, borderColor: colors.rule }]}>
+            <Pressable
+              onPress={() => setLocale('en')}
+              style={[styles.langBtn, locale === 'en' && { backgroundColor: colors.accent }]}
+            >
+              <Text style={[styles.langText, { color: locale === 'en' ? '#FFFFFF' : colors.inkMute }]}>
+                {t('home.langEn')}
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={() => setLocale('bn')}
+              style={[styles.langBtn, locale === 'bn' && { backgroundColor: colors.accent }]}
+            >
+              <Text style={[styles.langText, { color: locale === 'bn' ? '#FFFFFF' : colors.inkMute }]}>
+                {t('home.langBn')}
+              </Text>
+            </Pressable>
+          </View>
         </View>
 
         {/* ── Farm Health Hero ─────────────────────── */}
@@ -152,28 +176,39 @@ export function HomeScreen() {
           <View style={styles.heroTopRow}>
             <View style={styles.heroBadge}>
               <View style={styles.heroBadgeDot} />
-              <Text style={styles.heroBadgeText}>FARM HEALTH INDEX</Text>
+              <Text style={styles.heroBadgeText}>{t('home.heroBadge')}</Text>
             </View>
           </View>
 
-          {/* Score row */}
-          <View style={styles.heroBottom}>
-            <View>
-              <Text style={styles.heroScore}>{healthScore}</Text>
-              <Text style={styles.heroScoreSub}>/ 100  ·  76th percentile</Text>
-            </View>
-            <View style={styles.heroDelta}>
-              <View style={styles.heroDeltaPill}>
-                <Text style={styles.heroDeltaText}>▲ +4 pts</Text>
+          {/* Real stats from the farmer's own scans — nothing invented */}
+          {totalScans > 0 ? (
+            <>
+              <View style={styles.heroStats}>
+                <View style={styles.heroStat}>
+                  <Text style={styles.heroScore}>{totalScans}</Text>
+                  <Text style={styles.heroScoreSub}>{t('home.statsScans')}</Text>
+                </View>
+                <View style={styles.heroStat}>
+                  <Text style={styles.heroScore}>{healthyPct}%</Text>
+                  <Text style={styles.heroScoreSub}>{t('home.statsHealthy')}</Text>
+                </View>
+                <View style={styles.heroStat}>
+                  <Text style={styles.heroScore}>{followUps.length}</Text>
+                  <Text style={styles.heroScoreSub}>{t('home.statsFollowUps')}</Text>
+                </View>
               </View>
-              <Text style={styles.heroDeltaSub}>vs last week</Text>
+              <View style={styles.heroBarTrack}>
+                <View style={[styles.heroBarFill, { width: `${healthyPct}%` as any }]} />
+              </View>
+            </>
+          ) : (
+            <View style={styles.heroBottom}>
+              <View>
+                <Text style={styles.heroNoScansTitle}>{t('home.heroNoScans')}</Text>
+                <Text style={styles.heroScoreSub}>{t('home.heroNoScansSub')}</Text>
+              </View>
             </View>
-          </View>
-
-          {/* Progress bar */}
-          <View style={styles.heroBarTrack}>
-            <View style={[styles.heroBarFill, { width: `${healthScore}%` as any }]} />
-          </View>
+          )}
         </View>
 
         {/* ── Weather Strip (NASA POWER API) ───────────────────────── */}
@@ -259,7 +294,7 @@ export function HomeScreen() {
         </View>
 
         {/* ── Follow-ups due ──────────────────────── */}
-        {followUps.length > 0 ? (
+        {remindersOn && followUps.length > 0 ? (
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
               <Text style={[styles.sectionTitle, { color: colors.inkMute }]}>
@@ -300,33 +335,6 @@ export function HomeScreen() {
           </View>
         ) : null}
 
-        {/* ── Active Alerts ───────────────────────── */}
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Text style={[styles.sectionTitle, { color: colors.inkMute }]}>
-              {t('home.alertsTitle')}
-            </Text>
-            <View style={styles.alertBadge}>
-              <Text style={styles.alertBadgeText}>3</Text>
-            </View>
-          </View>
-
-          {[
-            { crop: t('home.alertTomatoCrop'), title: t('home.alertTomatoTitle'), meta: t('home.alertTomatoMeta'), level: 'medium' },
-            { crop: t('home.alertPotatoCrop'), title: t('home.alertPotatoTitle'), meta: t('home.alertPotatoMeta'), level: 'severe' },
-          ].map((a, i) => (
-            <View key={i} style={[styles.alertRow, { backgroundColor: colors.paperDeep, borderColor: colors.rule }]}>
-              <View style={[styles.alertDot, { backgroundColor: RISK_COLORS[a.level] }]} />
-              <View style={styles.alertContent}>
-                <Text style={[styles.alertCrop, { color: colors.accent }]}>{a.crop}</Text>
-                <Text style={[styles.alertTitle, { color: colors.ink }]}>{a.title}</Text>
-                <Text style={[styles.alertMeta, { color: colors.inkMute }]}>{a.meta}</Text>
-              </View>
-              <Icon name="chevron-right" size="sm" color={colors.inkMute} />
-            </View>
-          ))}
-        </View>
-
         {/* ── Recent Diagnoses ─────────────────────── */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
@@ -337,6 +345,15 @@ export function HomeScreen() {
               <Text style={[styles.sectionLink, { color: colors.accent }]}>{t('home.recentHint')}</Text>
             </Pressable>
           </View>
+
+          {recent.length === 0 ? (
+            <View style={[styles.diagnosisCard, { backgroundColor: colors.paper, borderColor: colors.rule }]}>
+              <View style={styles.diagnosisBody}>
+                <Text style={[styles.diagnosisName, { color: colors.ink }]}>{t('home.emptyRecentTitle')}</Text>
+                <Text style={[styles.diagnosisDate, { color: colors.inkMute }]}>{t('home.emptyRecentBody')}</Text>
+              </View>
+            </View>
+          ) : null}
 
           {recent.map((d) => (
             <Pressable
@@ -392,6 +409,37 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  langSwitch: {
+    flexDirection: 'row',
+    borderRadius: 9999,
+    borderWidth: 1,
+    padding: 3,
+    gap: 2,
+  },
+  langBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 9999,
+  },
+  langText: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  heroStats: {
+    flexDirection: 'row',
+    gap: 24,
+    paddingHorizontal: 20,
+    paddingBottom: 6,
+  },
+  heroStat: {
+    gap: 2,
+  },
+  heroNoScansTitle: {
+    fontSize: 22,
+    fontWeight: '800',
+    color: '#FFFFFF',
+    marginBottom: 4,
   },
 
   // Hero

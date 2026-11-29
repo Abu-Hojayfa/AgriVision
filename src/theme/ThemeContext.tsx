@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { useColorScheme } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { colorScheme as nwColorScheme } from 'nativewind';
 import { palettes, resolvePalette, type Palette, type PaletteName } from './palettes';
 
 /**
@@ -67,6 +68,18 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       // best-effort persistence; failure doesn't break the UI
     });
   }, []);
+
+  // Keep NativeWind's color scheme in lockstep with the app theme so any
+  // class-based styling (dark: variants, palette utilities) follows the
+  // same mode the user picked — previously the two could disagree, which
+  // is why dark mode looked half-applied.
+  useEffect(() => {
+    try {
+      nwColorScheme.set(mode);
+    } catch {
+      // nativewind unavailable in this build — StyleSheet colors still apply
+    }
+  }, [mode]);
 
   const value = useMemo<ThemeContextValue>(() => {
     const palette = resolvePalette(mode, system);

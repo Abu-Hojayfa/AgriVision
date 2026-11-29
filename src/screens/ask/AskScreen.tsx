@@ -4,38 +4,25 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Platform,
+  Linking,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useState } from 'react';
 import { useColors } from '@/theme';
-import { useT } from '@/i18n';
-import { Icon, Icons } from '@/components/ui/Icon';
+import { useT, useI18n } from '@/i18n';
+import { Icon } from '@/components/ui/Icon';
+import { FAQ } from '@/data/faq';
 
-const SUGGESTIONS = [
-  { icon: 'leaf', text: 'Why are my tomato leaves turning yellow?' },
-  { icon: 'weather-rainy', text: 'Is it safe to spray fungicide before rain?' },
-  { icon: 'flask-outline', text: 'What is the best time to apply copper?' },
-  { icon: 'clock-outline', text: 'How long does early blight take to spread?' },
-];
-
-const RECENT = [
-  {
-    q: 'Can I mix fungicide with fertiliser?',
-    a: 'Generally not recommended — check product labels first.',
-    time: '2h ago',
-  },
-  {
-    q: 'What spray interval for copper-based fungicide?',
-    a: 'Every 7–10 days during wet weather; 14 days when dry.',
-    time: '1d ago',
-  },
-];
-
+/**
+ * Ask tab — an offline field guide, not a simulated chat.
+ * Every question listed has a real, written answer (EN/বাংলা) in
+ * src/data/faq.ts. Anything beyond the guide goes to a human: 16123.
+ */
 export function AskScreen() {
   const colors = useColors();
   const t = useT();
-  const [recording, setRecording] = useState(false);
+  const { locale } = useI18n();
+  const [openId, setOpenId] = useState<string | null>(FAQ[0]?.id ?? null);
 
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: colors.paper }]} edges={['top']}>
@@ -46,84 +33,57 @@ export function AskScreen() {
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
+        <Text style={[styles.note, { color: colors.inkSoft }]}>{t('ask.guideNote')}</Text>
 
-        {/* ── Mic Button ──────────────────── */}
-        <View style={styles.micSection}>
-          <Pressable
-            onPress={() => setRecording((r) => !r)}
-            style={({ pressed }) => [
-              styles.micOuter,
-              recording
-                ? { backgroundColor: colors.accent }
-                : { backgroundColor: colors.paperDeep, borderColor: colors.accent },
-              { opacity: pressed ? 0.85 : 1 },
-              Platform.OS === 'web'
-                ? ({ boxShadow: recording
-                    ? '0 12px 36px rgba(46,125,50,0.40)'
-                    : '0 6px 20px rgba(26,43,34,0.12)' } as object)
-                : {
-                    shadowColor: recording ? '#2E7D32' : '#1A2B22',
-                    shadowOffset: { width: 0, height: recording ? 12 : 6 },
-                    shadowOpacity: recording ? 0.40 : 0.12,
-                    shadowRadius: recording ? 36 : 20,
-                    elevation: recording ? 12 : 4,
-                  },
-            ]}
-          >
-            {/* Pulse ring */}
-            {recording && (
-              <View style={[styles.pulseRing, { borderColor: colors.accent + '40' }]} />
-            )}
-            <Icon
-              name={recording ? Icons.micSlash : Icons.mic}
-              size="xxl"
-              color={recording ? '#FFFFFF' : colors.accent}
-            />
-          </Pressable>
+        <Pressable
+          onPress={() => Linking.openURL('tel:16123').catch(() => {})}
+          style={[styles.callBtn, { backgroundColor: colors.accent }]}
+        >
+          <Icon name="phone" size="md" color="#FFFFFF" />
+          <Text style={styles.callText}>{t('ask.callExpert')}</Text>
+        </Pressable>
 
-          <Text style={[styles.micState, { color: recording ? colors.accent : colors.inkMute }]}>
-            {recording ? t('ask.micListening') : t('ask.micTap')}
-          </Text>
-          <Text style={[styles.micHint, { color: colors.inkMute }]}>{t('ask.micHint')}</Text>
-        </View>
-
-        {/* ── Suggestions ─────────────────── */}
+        {/* ── Questions ─────────────────── */}
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, { color: colors.inkMute }]}>
             {t('ask.suggestionsTitle')}
           </Text>
-          {SUGGESTIONS.map((s, i) => (
-            <Pressable
-              key={i}
-              style={[styles.suggestionRow, { backgroundColor: colors.paperDeep, borderColor: colors.rule }]}
-            >
-              <View style={[styles.suggIconWrap, { backgroundColor: colors.accent + '18' }]}>
-                <Icon name={s.icon as any} size="sm" color={colors.accent} />
+          {FAQ.map((item) => {
+            const open = openId === item.id;
+            return (
+              <View
+                key={item.id}
+                style={[
+                  styles.card,
+                  { backgroundColor: colors.paperDeep, borderColor: colors.rule },
+                ]}
+              >
+                <Pressable
+                  onPress={() => setOpenId(open ? null : item.id)}
+                  style={styles.cardHead}
+                >
+                  <View style={[styles.iconWrap, { backgroundColor: colors.accent + '18' }]}>
+                    <Icon name={item.icon as any} size="sm" color={colors.accent} />
+                  </View>
+                  <Text style={[styles.qText, { color: colors.ink }]}>{item.q[locale]}</Text>
+                  <Icon
+                    name={open ? 'chevron-up' : 'chevron-down'}
+                    size="sm"
+                    color={colors.inkMute}
+                  />
+                </Pressable>
+                {open ? (
+                  <View style={styles.answerWrap}>
+                    <Text style={[styles.answerLabel, { color: colors.accent }]}>
+                      {t('ask.answerLabel')}
+                    </Text>
+                    <Text style={[styles.aText, { color: colors.inkSoft }]}>{item.a[locale]}</Text>
+                  </View>
+                ) : null}
               </View>
-              <Text style={[styles.suggText, { color: colors.inkSoft }]}>{s.text}</Text>
-              <Icon name="chevron-right" size="sm" color={colors.inkMute} />
-            </Pressable>
-          ))}
+            );
+          })}
         </View>
-
-        {/* ── Recent Q&A ──────────────────── */}
-        <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.inkMute }]}>RECENT QUESTIONS</Text>
-          {RECENT.map((r, i) => (
-            <View
-              key={i}
-              style={[styles.recentCard, { backgroundColor: colors.paper, borderColor: colors.rule }]}
-            >
-              <View style={styles.recentTop}>
-                <Icon name="chat-question-outline" size="sm" color={colors.accent} />
-                <Text style={[styles.recentTime, { color: colors.inkMute }]}>{r.time}</Text>
-              </View>
-              <Text style={[styles.recentQ, { color: colors.ink }]}>{r.q}</Text>
-              <Text style={[styles.recentA, { color: colors.inkSoft }]}>{r.a}</Text>
-            </View>
-          ))}
-        </View>
-
       </ScrollView>
     </SafeAreaView>
   );
@@ -140,44 +100,38 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   eyebrow: { fontSize: 11, fontWeight: '700', letterSpacing: 1 },
-  title:   { fontSize: 20, fontWeight: '800' },
+  title: { fontSize: 20, fontWeight: '800' },
 
-  // Mic
-  micSection: { alignItems: 'center', paddingVertical: 36, gap: 14 },
-  micOuter: {
-    width: 112,
-    height: 112,
-    borderRadius: 56,
+  note: { fontSize: 13, lineHeight: 19, marginTop: 16 },
+
+  callBtn: {
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 2,
-    position: 'relative',
+    gap: 8,
+    marginTop: 14,
+    paddingVertical: 14,
+    paddingHorizontal: 20,
+    borderRadius: 12,
   },
-  pulseRing: {
-    position: 'absolute',
-    width: 140,
-    height: 140,
-    borderRadius: 70,
-    borderWidth: 2,
-  },
-  micState: { fontSize: 12, fontWeight: '800', letterSpacing: 1.5 },
-  micHint:  { fontSize: 11, textAlign: 'center', paddingHorizontal: 40 },
+  callText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
 
-  // Sections
   section: { marginTop: 24, gap: 8 },
   sectionTitle: { fontSize: 11, fontWeight: '700', letterSpacing: 1, marginBottom: 2 },
 
-  // Suggestions
-  suggestionRow: {
+  card: {
+    borderRadius: 14,
+    borderWidth: 1,
+    overflow: 'hidden',
+  },
+  cardHead: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    paddingVertical: 12,
+    paddingVertical: 13,
     paddingHorizontal: 14,
-    borderRadius: 14,
-    borderWidth: 1,
   },
-  suggIconWrap: {
+  iconWrap: {
     width: 36,
     height: 36,
     borderRadius: 18,
@@ -185,17 +139,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     flexShrink: 0,
   },
-  suggText: { flex: 1, fontSize: 13, fontWeight: '500', lineHeight: 18 },
-
-  // Recent
-  recentCard: {
-    padding: 14,
-    borderRadius: 14,
-    borderWidth: 1,
-    gap: 6,
+  qText: { flex: 1, fontSize: 13.5, fontWeight: '600', lineHeight: 18 },
+  answerWrap: {
+    paddingHorizontal: 14,
+    paddingBottom: 14,
+    gap: 4,
   },
-  recentTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  recentTime: { fontSize: 11 },
-  recentQ: { fontSize: 14, fontWeight: '600' },
-  recentA: { fontSize: 12, lineHeight: 18 },
+  answerLabel: { fontSize: 10, fontWeight: '700', letterSpacing: 1 },
+  aText: { fontSize: 13, lineHeight: 19 },
 });

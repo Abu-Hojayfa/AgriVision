@@ -37,7 +37,62 @@ const KEYS = {
   damage: '@agrivision/damage-reports',
   followUps: '@agrivision/follow-ups',
   diagnoses: '@agrivision/diagnoses',
+  profile: '@agrivision/profile',
+  prefs: '@agrivision/prefs',
 } as const;
+
+// ── User profile (the farmer's own details — entered by them, never demo data) ──
+export interface UserProfile {
+  name: string;
+  district: string;
+  crops: string[]; // crops the farmer grows, chosen by them
+}
+
+const EMPTY_PROFILE: UserProfile = { name: '', district: '', crops: [] };
+
+export async function getProfile(): Promise<UserProfile> {
+  try {
+    const raw = await AsyncStorage.getItem(KEYS.profile);
+    if (!raw) return { ...EMPTY_PROFILE };
+    const parsed = JSON.parse(raw);
+    return {
+      name: typeof parsed?.name === 'string' ? parsed.name : '',
+      district: typeof parsed?.district === 'string' ? parsed.district : '',
+      crops: Array.isArray(parsed?.crops) ? parsed.crops.filter((c: unknown) => typeof c === 'string') : [],
+    };
+  } catch {
+    return { ...EMPTY_PROFILE };
+  }
+}
+
+export async function saveProfile(profile: UserProfile): Promise<void> {
+  await AsyncStorage.setItem(KEYS.profile, JSON.stringify(profile));
+}
+
+// ── App preferences (real toggles only — every switch must do something) ──
+export interface AppPrefs {
+  followUpReminders: boolean;
+}
+
+const DEFAULT_PREFS: AppPrefs = { followUpReminders: true };
+
+export async function getPrefs(): Promise<AppPrefs> {
+  try {
+    const raw = await AsyncStorage.getItem(KEYS.prefs);
+    if (!raw) return { ...DEFAULT_PREFS };
+    const parsed = JSON.parse(raw);
+    return {
+      followUpReminders:
+        typeof parsed?.followUpReminders === 'boolean' ? parsed.followUpReminders : true,
+    };
+  } catch {
+    return { ...DEFAULT_PREFS };
+  }
+}
+
+export async function savePrefs(prefs: AppPrefs): Promise<void> {
+  await AsyncStorage.setItem(KEYS.prefs, JSON.stringify(prefs));
+}
 
 async function readAll<T>(key: string): Promise<T[]> {
   try {

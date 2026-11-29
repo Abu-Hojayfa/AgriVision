@@ -163,54 +163,6 @@ export function nearestMarket(lat: number, lon: number): Market {
   return best;
 }
 
-export interface OutbreakAlert {
-  id: string;
-  disease: string;
-  crop: string;
-  area: string;
-  distanceKm: number;
-  reports: number;
-  daysAgo: number;
-  risk: 'severe' | 'high' | 'medium';
-  advice: string;
-}
-
-export const OUTBREAK_ALERTS: OutbreakAlert[] = [
-  {
-    id: 'ob-1',
-    disease: 'Late Blight',
-    crop: 'Potato',
-    area: 'Shibganj',
-    distanceKm: 6.2,
-    reports: 14,
-    daysAgo: 2,
-    risk: 'severe',
-    advice: 'Inspect the underside of lower leaves daily. Cool, wet nights favour spread — spray protectant before rain if your field shows first spots.',
-  },
-  {
-    id: 'ob-2',
-    disease: 'Rice Blast',
-    crop: 'Rice',
-    area: 'Sadar Upazila',
-    distanceKm: 2.8,
-    reports: 8,
-    daysAgo: 4,
-    risk: 'high',
-    advice: 'Check leaf blades for spindle-shaped spots with grey centres. Avoid excess urea — it makes blast worse.',
-  },
-  {
-    id: 'ob-3',
-    disease: 'Fall Armyworm',
-    crop: 'Maize',
-    area: 'Kahaloo',
-    distanceKm: 9.5,
-    reports: 5,
-    daysAgo: 6,
-    risk: 'medium',
-    advice: 'Look for ragged holes and sawdust-like frass in the whorl, early morning. Hand-pick larvae on small plots.',
-  },
-];
-
 export interface CropRiskWindow {
   crop: string;
   windows: { label: string; stage: string; watchFor: string }[];

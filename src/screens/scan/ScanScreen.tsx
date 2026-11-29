@@ -17,7 +17,6 @@ import { Icon, Icons } from '@/components/ui/Icon';
 import { getModelStatus } from '@/model/inference';
 
 const CROPS = ['Tomato', 'Potato', 'Rice', 'Wheat', 'Maize', 'Chilli', 'Other'];
-const SCAN_PLACEHOLDER = require('../../../assets/images/scan-placeholder.png');
 
 const TIPS = [
   { icon: 'image-filter-center-focus', text: 'Hold 15 cm from the leaf' },
@@ -99,10 +98,12 @@ export function ScanScreen() {
             </>
           ) : (
             <>
-              <Image source={SCAN_PLACEHOLDER} style={styles.placeholderImg} contentFit="contain" />
-              <Text style={[styles.viewfinderLabel, { color: colors.ink }]}>NO PHOTO YET</Text>
+              <View style={[styles.emptyIconWrap, { backgroundColor: colors.accent + '16' }]}>
+                <Icon name={Icons.camera} size="xl" color={colors.accent} />
+              </View>
+              <Text style={[styles.viewfinderLabel, { color: colors.ink }]}>{t('scan.noPhotoTitle')}</Text>
               <Text style={[styles.viewfinderHint, { color: colors.inkMute }]}>
-                Take a photo or pick one from the gallery
+                {t('scan.noPhotoHint')}
               </Text>
             </>
           )}
@@ -169,7 +170,7 @@ export function ScanScreen() {
           >
             <Icon name={Icons.disease} size="lg" color="#FFFFFF" />
             <Text style={styles.diagnoseBtnText}>
-              {modelStatus === 'ready' ? 'Diagnose this leaf' : 'Diagnose (demo mode)'}
+              {modelStatus === 'ready' ? 'Diagnose this leaf' : t('scan.modelUnavailable')}
             </Text>
           </Pressable>
         )}
@@ -203,29 +204,20 @@ export function ScanScreen() {
           </View>
         </View>
 
-        {/* ── Voice note ──────────────────── */}
-        <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.inkMute }]}>OPTIONAL VOICE NOTE</Text>
-          <Pressable style={[styles.voiceBtn, { backgroundColor: colors.paperDeep, borderColor: colors.rule }]}>
-            <View style={[styles.voiceIconWrap, { backgroundColor: colors.accent + '18' }]}>
-              <Icon name={Icons.mic} size="md" color={colors.accent} />
-            </View>
-            <View style={styles.voiceMeta}>
-              <Text style={[styles.voiceTitle, { color: colors.ink }]}>Describe symptoms</Text>
-              <Text style={[styles.voiceSub, { color: colors.inkMute }]}>Hold to record in your language</Text>
-            </View>
-            <Icon name="chevron-right" size="sm" color={colors.inkMute} />
-          </Pressable>
+        {/* ── Model status ─────────────────── */}
+        <View style={[styles.statusCard, { backgroundColor: colors.paperDeep, borderColor: colors.rule }]}>
+          <View style={[styles.statusDot, { backgroundColor: modelStatus === 'ready' ? colors.statusHigh : colors.statusModerate }]} />
+          <View style={styles.statusMeta}>
+            <Text style={[styles.statusTitle, { color: colors.ink }]}>
+              {modelStatus === 'ready' ? t('scan.modelReady') : t('scan.modelUnavailable')}
+            </Text>
+            {modelStatus !== 'ready' ? (
+              <Text style={[styles.statusBody, { color: colors.inkMute }]}>{t('scan.modelUnavailableBody')}</Text>
+            ) : null}
+          </View>
         </View>
 
-        {/* ── Footer note ─────────────────── */}
-        <Text style={[styles.footnote, { color: colors.inkMute }]}>
-          {modelStatus === 'ready'
-            ? 'On-device model ready · diagnosis works offline, no photo leaves the phone.'
-            : modelStatus === 'runtime-unavailable'
-              ? 'Model installed, but this build cannot run it — use a development build (not Expo Go) for real diagnosis. Showing the demo flow for now.'
-              : 'Demo mode · the trained model file is not installed in this build yet (see assets/model/README.md). Results are demo data.'}
-        </Text>
+        <Text style={[styles.footnote, { color: colors.inkMute }]}>{t('scan.footnote')}</Text>
 
       </ScrollView>
     </SafeAreaView>
@@ -376,26 +368,30 @@ const styles = StyleSheet.create({
   },
   cropChipText: { fontSize: 13, fontWeight: '600' },
 
-  // Voice
-  voiceBtn: {
-    flexDirection: 'row',
+  // Viewfinder empty state
+  emptyIconWrap: {
+    width: 76,
+    height: 76,
+    borderRadius: 38,
     alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 12,
+  },
+
+  // Model status card
+  statusCard: {
+    flexDirection: 'row',
     gap: 12,
     paddingVertical: 14,
     paddingHorizontal: 16,
     borderRadius: 14,
     borderWidth: 1,
+    marginTop: 20,
   },
-  voiceIconWrap: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  voiceMeta: { flex: 1, gap: 2 },
-  voiceTitle: { fontSize: 14, fontWeight: '600' },
-  voiceSub: { fontSize: 11 },
+  statusDot: { width: 10, height: 10, borderRadius: 5, marginTop: 5 },
+  statusMeta: { flex: 1, gap: 3 },
+  statusTitle: { fontSize: 13, fontWeight: '700' },
+  statusBody: { fontSize: 12, lineHeight: 17 },
 
-  footnote: { fontSize: 11, textAlign: 'center', marginTop: 20, lineHeight: 16 },
+  footnote: { fontSize: 11, textAlign: 'center', marginTop: 16, lineHeight: 16, paddingHorizontal: 8 },
 });

@@ -1,38 +1,54 @@
-import { ScrollView, View, Text, StyleSheet } from 'react-native';
+import { ScrollView, View, Text, Pressable, StyleSheet } from 'react-native';
 import { Image } from 'expo-image';
 import Constants from 'expo-constants';
+import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useColors, useTheme, type ThemeMode } from '@/theme';
 import { useT, useI18n, type Locale } from '@/i18n';
-import { useTheme, type ThemeMode } from '@/theme';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { SectionLabel } from '@/components/ui/SectionLabel';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { FieldRow } from '@/components/ui/FieldRow';
+import { Icon } from '@/components/ui/Icon';
 
 const APP_LOGO = require('../../../assets/images/logo.png');
 
+/**
+ * Settings — language, appearance, app info.
+ * Appearance defaults to "System" (follows the phone) until the user
+ * picks otherwise; the choice persists on-device.
+ * All colors come from the active palette — this screen used to be built
+ * with light-only utility classes and hardcoded white cards, which is
+ * why dark mode looked broken here.
+ */
 export function SettingsScreen() {
+  const colors = useColors();
   const t = useT();
+  const router = useRouter();
   const { locale, setLocale } = useI18n();
   const { mode, setMode } = useTheme();
 
   const version = Constants.expoConfig?.version ?? '1.0.0';
-  const buildEnv = (Constants.expoConfig as { runtimeVersion?: string } | undefined)?.runtimeVersion ?? 'dev';
 
   return (
-    <SafeAreaView className="flex-1 bg-paper" edges={['top']}>
-      <ScrollView showsVerticalScrollIndicator={false} className="px-lg pb-xxl">
-        {/* Profile / App Header */}
-        <View className="py-md border-b border-rule mb-lg flex-row items-center gap-md">
+    <SafeAreaView style={[styles.root, { backgroundColor: colors.paper }]} edges={['top']}>
+      <ScreenHeader eyebrow={t('profile.settingsRow')} title={t('app.name')} />
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
+        {/* Brand */}
+        <View style={styles.brandRow}>
           <Image source={APP_LOGO} style={styles.logo} contentFit="contain" />
           <View>
-            <Text className="text-[20px] font-extrabold text-ink">{t('app.name')}</Text>
-            <Text className="text-[12px] text-ink-mute">Agricultural Decision Support Platform</Text>
+            <Text style={[styles.brandName, { color: colors.ink }]}>{t('app.name')}</Text>
+            <Text style={[styles.brandSub, { color: colors.inkMute }]}>
+              Agricultural Decision Support
+            </Text>
           </View>
         </View>
 
-        {/* Language Selection */}
-        <View className="bg-white rounded-xl p-md border border-rule mb-md" style={styles.card}>
+        {/* Language */}
+        <View style={[styles.card, { backgroundColor: colors.paperDeep, borderColor: colors.rule }]}>
           <SectionLabel>{t('settings.languageTitle')}</SectionLabel>
-          <Text className="text-[12px] text-ink-mute mb-sm">{t('settings.languageHint')}</Text>
+          <Text style={[styles.hint, { color: colors.inkMute }]}>{t('settings.languageHint')}</Text>
           <SegmentedControl<Locale>
             options={[
               { value: 'en', label: t('settings.languageEnglish') },
@@ -43,8 +59,8 @@ export function SettingsScreen() {
           />
         </View>
 
-        {/* Theme / Appearance */}
-        <View className="bg-white rounded-xl p-md border border-rule mb-md" style={styles.card}>
+        {/* Appearance */}
+        <View style={[styles.card, { backgroundColor: colors.paperDeep, borderColor: colors.rule }]}>
           <SectionLabel>{t('settings.themeTitle')}</SectionLabel>
           <SegmentedControl<ThemeMode>
             options={[
@@ -57,33 +73,22 @@ export function SettingsScreen() {
           />
         </View>
 
-        {/* Version Information */}
-        <View className="bg-white rounded-xl p-md border border-rule mb-md" style={styles.card}>
+        {/* About */}
+        <Pressable
+          onPress={() => router.push('/about')}
+          style={[styles.card, styles.linkCard, { backgroundColor: colors.paperDeep, borderColor: colors.rule }]}
+        >
+          <View style={styles.linkText}>
+            <Text style={[styles.linkTitle, { color: colors.ink }]}>{t('profile.aboutRow')}</Text>
+            <Text style={[styles.hint, { color: colors.inkMute }]}>{t('profile.aboutSub')}</Text>
+          </View>
+          <Icon name="chevron-right" size="md" color={colors.inkMute} />
+        </Pressable>
+
+        {/* Version */}
+        <View style={[styles.card, { backgroundColor: colors.paperDeep, borderColor: colors.rule }]}>
           <SectionLabel>{t('settings.versionLabel')}</SectionLabel>
-          <View className="flex-row justify-between py-xs border-b border-rule-soft">
-            <Text className="text-[13px] text-ink-mute">{t('settings.versionLabel')}</Text>
-            <Text className="text-[13px] font-mono font-bold text-ink">{version}</Text>
-          </View>
-          <View className="flex-row justify-between py-xs">
-            <Text className="text-[13px] text-ink-mute">{t('settings.buildLabel')}</Text>
-            <Text className="text-[13px] font-mono font-bold text-ink">{buildEnv}</Text>
-          </View>
-        </View>
-
-        {/* About App */}
-        <View className="bg-white rounded-xl p-md border border-rule mb-md" style={styles.card}>
-          <SectionLabel>{t('settings.aboutTitle')}</SectionLabel>
-          <Text className="text-[13px] text-ink-soft leading-relaxed mt-xs">
-            {t('settings.aboutBody')}
-          </Text>
-        </View>
-
-        {/* Privacy & Responsible AI */}
-        <View className="bg-white rounded-xl p-md border border-rule mb-xl" style={styles.card}>
-          <SectionLabel>{t('settings.privacyTitle')}</SectionLabel>
-          <Text className="text-[13px] text-ink-soft leading-relaxed mt-xs">
-            {t('settings.privacyBody')}
-          </Text>
+          <FieldRow label={t('settings.versionLabel')} value={version} divider={false} />
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -91,15 +96,29 @@ export function SettingsScreen() {
 }
 
 const styles = StyleSheet.create({
-  logo: {
-    width: 48,
-    height: 48,
+  root: { flex: 1 },
+  scroll: { paddingHorizontal: 20, paddingBottom: 40, paddingTop: 8 },
+
+  brandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 14,
+    marginBottom: 8,
   },
+  logo: { width: 44, height: 44 },
+  brandName: { fontSize: 19, fontWeight: '800' },
+  brandSub: { fontSize: 12, fontWeight: '500' },
+
   card: {
-    shadowColor: '#1A2B22',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    elevation: 1,
+    borderRadius: 16,
+    padding: 16,
+    borderWidth: 1,
+    marginBottom: 14,
   },
+  hint: { fontSize: 12, lineHeight: 16, marginBottom: 10 },
+
+  linkCard: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  linkText: { flex: 1 },
+  linkTitle: { fontSize: 14, fontWeight: '700', marginBottom: 2 },
 });

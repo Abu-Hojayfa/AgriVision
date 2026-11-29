@@ -1,40 +1,66 @@
 import { ScrollView, View, Text, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useColors } from '@/theme';
-import { useT } from '@/i18n';
+import { useT, useI18n } from '@/i18n';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { RiskBadge } from '@/components/indicators/RiskBadge';
-import { OUTBREAK_ALERTS } from '@/data/farmTools';
+import { SectionLabel } from '@/components/ui/SectionLabel';
+import { SEASONAL_RISKS, type SeasonalRisk } from '@/data/seasonalWatch';
 
+/**
+ * Seasonal disease watch — computed from the real calendar.
+ * Entries whose risk window contains the current month are shown as
+ * "this season"; the rest are listed as year-round awareness. These are
+ * standard Bangladesh crop-calendar risk windows, not live reports —
+ * the intro copy says exactly that.
+ */
 export function OutbreaksScreen() {
   const colors = useColors();
   const t = useT();
+  const { locale } = useI18n();
+
+  const thisMonth = new Date().getMonth() + 1;
+  const inSeason = SEASONAL_RISKS.filter((r) => r.months.includes(thisMonth));
+  const offSeason = SEASONAL_RISKS.filter((r) => !r.months.includes(thisMonth));
+
+  const renderCard = (r: SeasonalRisk) => (
+    <View key={r.id} style={[styles.card, { backgroundColor: colors.paperDeep, borderColor: colors.rule }]}>
+      <View style={styles.topRow}>
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.disease, { color: colors.ink }]}>
+            {r.disease[locale]} · {r.crop[locale]}
+          </Text>
+          <Text style={[styles.meta, { color: colors.inkMute }]}>
+            {r.months
+              .map((m) => new Date(2024, m - 1, 1).toLocaleDateString(locale === 'bn' ? 'bn-BD' : 'en-GB', { month: 'short' }))
+              .join(' · ')}
+          </Text>
+        </View>
+        <RiskBadge level={r.risk} severityPct={r.risk === 'severe' ? 85 : r.risk === 'high' ? 65 : r.risk === 'medium' ? 45 : 25} />
+      </View>
+      <Text style={[styles.advice, { color: colors.inkSoft }]}>{r.watch[locale]}</Text>
+    </View>
+  );
 
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: colors.paper }]} edges={['top']}>
       <ScreenHeader eyebrow={t('tools.outbreaksEyebrow')} title={t('tools.outbreaksTitle')} />
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
         <Text style={[styles.intro, { color: colors.inkSoft }]}>{t('tools.outbreaksIntro')}</Text>
-        {OUTBREAK_ALERTS.map((a) => (
-          <View key={a.id} style={[styles.card, { borderColor: colors.rule }]}>
-            <View style={styles.topRow}>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.disease, { color: colors.ink }]}>
-                  {a.disease} · {a.crop}
-                </Text>
-                <Text style={[styles.meta, { color: colors.inkMute }]}>
-                  {a.area} · {a.distanceKm} {t('tools.kmAway')} · {a.reports}{' '}
-                  {t('tools.outbreaksReports')} · {a.daysAgo} {t('tools.outbreaksDaysAgo')}
-                </Text>
-              </View>
-              <RiskBadge
-                level={a.risk}
-                severityPct={a.risk === 'severe' ? 85 : a.risk === 'high' ? 65 : 40}
-              />
-            </View>
-            <Text style={[styles.advice, { color: colors.inkSoft }]}>{a.advice}</Text>
-          </View>
-        ))}
+
+        <SectionLabel>{t('tools.outbreaksThisSeason')}</SectionLabel>
+        {inSeason.length > 0 ? (
+          inSeason.map(renderCard)
+        ) : (
+          <Text style={[styles.advice, { color: colors.inkMute, marginBottom: 16 }]}>
+            —
+          </Text>
+        )}
+
+        <View style={{ marginTop: 12 }}>
+          <SectionLabel>{t('tools.outbreaksAllYear')}</SectionLabel>
+          {offSeason.map(renderCard)}
+        </View>
       </ScrollView>
     </SafeAreaView>
   );

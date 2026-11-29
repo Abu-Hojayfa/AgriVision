@@ -33,6 +33,8 @@ function RootStack() {
         <Stack.Screen name="outbreaks" />
         <Stack.Screen name="crop-calendar" />
         <Stack.Screen name="genuine-product" />
+        <Stack.Screen name="settings" />
+        <Stack.Screen name="about" />
       </Stack>
     </View>
   );

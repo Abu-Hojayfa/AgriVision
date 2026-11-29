@@ -16,7 +16,6 @@ import { useT } from '@/i18n';
 import { ConfidenceBar } from '@/components/indicators/ConfidenceBar';
 import { StatusPill } from '@/components/ui/StatusPill';
 import { Icon, Icons, type IconName } from '@/components/ui/Icon';
-import { getDiagnosis } from '@/data/diagnoses';
 import type { Diagnosis } from '@/types';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { addFollowUp, getLiveDiagnosis } from '@/lib/farmStore';
@@ -63,14 +62,14 @@ export function ResultScreen() {
   const router = useRouter();
   const colors = useColors();
   const t = useT();
-  const demoDiagnosis = getDiagnosis(id ?? '');
   const [liveDiagnosis, setLiveDiagnosis] = useState<Diagnosis | undefined>(undefined);
   const [liveChecked, setLiveChecked] = useState(false);
   const [followUpSet, setFollowUpSet] = useState(false);
 
-  // Real on-device results live in AsyncStorage, not the demo data set.
+  // Results only ever come from the on-device store — there is no demo
+  // dataset to fall back to. An unknown id shows the not-found state.
   useEffect(() => {
-    if (demoDiagnosis || !id) {
+    if (!id) {
       setLiveChecked(true);
       return;
     }
@@ -88,9 +87,9 @@ export function ResultScreen() {
     return () => {
       cancelled = true;
     };
-  }, [demoDiagnosis, id]);
+  }, [id]);
 
-  const diagnosis = demoDiagnosis ?? liveDiagnosis;
+  const diagnosis = liveDiagnosis;
 
   if (!diagnosis && !liveChecked) {
     return (

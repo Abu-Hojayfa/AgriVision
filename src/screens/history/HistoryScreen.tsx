@@ -14,7 +14,6 @@ import { useColors } from '@/theme';
 import { useT } from '@/i18n';
 import { StatusPill } from '@/components/ui/StatusPill';
 import { Icon } from '@/components/ui/Icon';
-import { DIAGNOSES } from '@/data/diagnoses';
 import { listLiveDiagnoses } from '@/lib/farmStore';
 import type { Diagnosis } from '@/types';
 import { formatRelativeShort } from '@/lib/format';
@@ -47,7 +46,8 @@ export function HistoryScreen() {
     }, []),
   );
 
-  const sorted = [...live, ...DIAGNOSES].sort(
+  // Only the farmer's own scans — the demo dataset is gone.
+  const sorted = [...live].sort(
     (a, b) => new Date(b.capturedAt).getTime() - new Date(a.capturedAt).getTime(),
   );
 
@@ -66,9 +66,6 @@ export function HistoryScreen() {
             {sorted.length} {t('history.entries')}
           </Text>
         </View>
-        <Pressable style={[styles.searchBtn, { backgroundColor: colors.paperDeep }]}>
-          <Icon name="magnify" size="md" color={colors.accent} />
-        </Pressable>
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
@@ -85,10 +82,16 @@ export function HistoryScreen() {
         {sorted.length === 0 ? (
           <View style={styles.empty}>
             <Image source={EMPTY_HISTORY_IMG} style={styles.emptyImg} contentFit="contain" />
-            <Text style={[styles.emptyTitle, { color: colors.ink }]}>No Diagnoses Yet</Text>
+            <Text style={[styles.emptyTitle, { color: colors.ink }]}>{t('history.emptyTitle')}</Text>
             <Text style={[styles.emptySub, { color: colors.inkMute }]}>
-              Your previous crop scans and disease history will appear here.
+              {t('history.emptyBody')}
             </Text>
+            <Pressable
+              onPress={() => router.push('/scan')}
+              style={[styles.emptyCta, { backgroundColor: colors.accent }]}
+            >
+              <Text style={styles.emptyCtaText}>{t('history.emptyCta')}</Text>
+            </Pressable>
           </View>
         ) : (
           <View style={styles.list}>
@@ -252,4 +255,6 @@ const styles = StyleSheet.create({
   emptyImg:   { width: 130, height: 130 },
   emptyTitle: { fontSize: 16, fontWeight: '700' },
   emptySub:   { fontSize: 12, textAlign: 'center', paddingHorizontal: 40, lineHeight: 18 },
+  emptyCta:   { marginTop: 10, paddingHorizontal: 22, paddingVertical: 12, borderRadius: 9999 },
+  emptyCtaText: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
 });

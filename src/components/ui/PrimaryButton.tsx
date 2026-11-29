@@ -1,4 +1,4 @@
-import { Pressable, Text, View, ViewStyle } from 'react-native';
+import { Pressable, Text, View, StyleSheet, type ViewStyle } from 'react-native';
 import { Icon, type IconName } from './Icon';
 import { useColors } from '../../theme';
 
@@ -15,9 +15,11 @@ interface Props {
 
 /**
  * Consumer-friendly button.
- * Primary  — green fill, white text, fully rounded (pill).
- * Secondary — white fill, green border + text.
+ * Primary  — green fill, white text, rounded.
+ * Secondary — surface fill, green border + text.
  * Ghost    — transparent, green text.
+ * Colors come from the active palette (useColors) so the button follows
+ * light/dark theme — no light-bound utility classes.
  */
 export function PrimaryButton({
   label,
@@ -31,41 +33,64 @@ export function PrimaryButton({
 }: Props) {
   const colors = useColors();
 
-  const containerClass =
+  const containerStyle: ViewStyle =
     variant === 'primary'
-      ? 'bg-accent rounded-xl py-4 px-5 active:opacity-80'
+      ? { backgroundColor: colors.accent }
       : variant === 'secondary'
-      ? 'bg-paper border border-accent rounded-xl py-4 px-5 active:opacity-80'
-      : 'py-4 px-5 active:opacity-70';
+        ? { backgroundColor: colors.paper, borderColor: colors.accent, borderWidth: 1 }
+        : { backgroundColor: 'transparent' };
 
-  const labelColor =
-    variant === 'primary' ? '#FFFFFF' : colors.accent;
+  const labelColor = variant === 'primary' ? '#FFFFFF' : colors.accent;
 
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
-      className={`${containerClass} ${disabled ? 'opacity-40' : ''}`}
-      style={style}
+      style={({ pressed }) => [
+        styles.container,
+        containerStyle,
+        style,
+        (pressed || disabled) && { opacity: disabled ? 0.4 : 0.8 },
+      ]}
     >
-      <View className="flex-row items-center justify-between">
-        <View className="flex-row items-center gap-sm">
+      <View style={styles.row}>
+        <View style={styles.leftGroup}>
           {leftIcon ? <Icon name={leftIcon} size="md" color={labelColor} /> : null}
-          <Text
-            className="text-[15px] font-semibold"
-            style={{ color: labelColor, letterSpacing: 0.2 }}
-          >
-            {label}
-          </Text>
+          <Text style={[styles.label, { color: labelColor }]}>{label}</Text>
         </View>
         {rightIcon ? (
           <Icon name={rightIcon} size="md" color={labelColor} />
         ) : rightAdornment ? (
-          <Text className="text-[12px] font-semibold" style={{ color: labelColor }}>
-            {rightAdornment}
-          </Text>
+          <Text style={[styles.adornment, { color: labelColor }]}>{rightAdornment}</Text>
         ) : null}
       </View>
     </Pressable>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    borderRadius: 12,
+    paddingVertical: 16,
+    paddingHorizontal: 20,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  leftGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  label: {
+    fontSize: 15,
+    fontWeight: '600',
+    letterSpacing: 0.2,
+  },
+  adornment: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+});

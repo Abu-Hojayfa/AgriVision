@@ -5,7 +5,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useColors } from '@/theme';
 import { useT } from '@/i18n';
 import { runPipeline, PIPELINE_STAGES } from '@/data/pipeline';
-import { DIAGNOSES } from '@/data/diagnoses';
 import { runInference } from '@/model/inference';
 import { diagnosisFromPrediction } from '@/model/diagnosisFromPrediction';
 import { saveDiagnosis } from '@/lib/farmStore';
@@ -29,6 +28,7 @@ export function ProgressScreen() {
   const { imageUri, crop } = useLocalSearchParams<{ imageUri?: string; crop?: string }>();
   const [completed, setCompleted] = useState<Set<string>>(new Set());
   const [activeIndex, setActiveIndex] = useState(0);
+  const [unavailable, setUnavailable] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -51,7 +51,7 @@ export function ProgressScreen() {
       const prediction = await predictionPromise;
       if (cancelled) return;
 
-      let targetId: string;
+      let targetId: string | null = null;
       if (prediction && prediction.kind !== 'unavailable') {
         // Real model result (diagnosis or an honest "unsure").
         let locationLabel = 'Location not detected';
@@ -69,12 +69,13 @@ export function ProgressScreen() {
         await saveDiagnosis(dx).catch(() => {});
         targetId = dx.id;
       } else {
-        // No photo, or the model is not installed in this build:
-        // the long-standing demo result, labelled as demo on Scan.
-        const target = DIAGNOSES.find((d) => d.diseaseName === 'Late Blight') ?? DIAGNOSES[0];
-        targetId = target.id;
+        // No photo, or the model cannot run in this build: stop honestly.
+        // There is no demo result to fall back to — a fabricated diagnosis
+        // shown to a farmer is worse than no diagnosis.
+        if (!cancelled) setUnavailable(true);
+        return;
       }
-      if (!cancelled) {
+      if (!cancelled && targetId) {
         setTimeout(() => router.replace(`/diagnosis/${targetId}` as any), 350);
       }
     })();
@@ -93,6 +94,26 @@ export function ProgressScreen() {
     finished
       ? t('pipeline.finalising')
       : t(STAGE_META[PIPELINE_STAGES[activeIndex]?.key ?? '']?.key ?? 'pipeline.finalising');
+
+  if (unavailable) {
+    return (
+      <SafeAreaView style={[styles.root, { backgroundColor: colors.paper }]} edges={['top', 'bottom']}>
+        <View style={styles.unavailableWrap}>
+          <View style={[styles.unavailableIcon, { backgroundColor: colors.paperDeep, borderColor: colors.rule }]}>
+            <Icon name={Icons.alert} size="lg" color={colors.statusModerate} />
+          </View>
+          <Text style={[styles.unavailableTitle, { color: colors.ink }]}>{t('pipeline.unavailableTitle')}</Text>
+          <Text style={[styles.unavailableBody, { color: colors.inkMute }]}>{t('pipeline.unavailableBody')}</Text>
+          <Pressable
+            onPress={() => router.replace('/scan')}
+            style={[styles.unavailableBtn, { backgroundColor: colors.accent }]}
+          >
+            <Text style={styles.unavailableBtnText}>{t('pipeline.unavailableBack')}</Text>
+          </Pressable>
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: colors.paper }]} edges={['top', 'bottom']}>
@@ -207,6 +228,31 @@ export function ProgressScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+
+  unavailableWrap: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 28,
+    gap: 14,
+  },
+  unavailableIcon: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  unavailableTitle: { fontSize: 20, fontWeight: '800', textAlign: 'center' },
+  unavailableBody: { fontSize: 14, lineHeight: 21, textAlign: 'center' },
+  unavailableBtn: {
+    marginTop: 10,
+    paddingHorizontal: 26,
+    paddingVertical: 14,
+    borderRadius: 9999,
+  },
+  unavailableBtnText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
 
   topBar: {
     flexDirection: 'row',
