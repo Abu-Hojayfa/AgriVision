@@ -118,6 +118,10 @@ export function HistoryScreen() {
                   {/* Left accent bar */}
                   <View style={[styles.cardBar, { backgroundColor: RISK_COLOR[d.riskLevel] ?? colors.accent }]} />
 
+                  {d.imageUri ? (
+                    <Image source={{ uri: d.imageUri }} style={styles.thumb} contentFit="cover" />
+                  ) : null}
+
                   <View style={styles.cardBody}>
                     {/* Top row */}
                     <View style={styles.cardTopRow}>
@@ -231,6 +235,7 @@ const styles = StyleSheet.create({
     paddingRight: 14,
   },
   cardBar: { width: 4, alignSelf: 'stretch' },
+  thumb: { width: 56, height: 56, borderRadius: 10, marginLeft: 12, alignSelf: 'center' },
   cardBody: { flex: 1, paddingVertical: 12, paddingHorizontal: 12, gap: 5 },
 
   cardTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

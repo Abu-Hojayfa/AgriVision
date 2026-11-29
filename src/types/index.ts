@@ -31,7 +31,8 @@ export interface Diagnosis {
   recommendations: Recommendation[];
   capturedAt: string;             // ISO
   location: string;
-  imageHint: string;              // abstract description, no real photo
+  imageHint: string;              // abstract description of the scan source
+  imageUri?: string;              // the farmer's own scan photo, persisted on-device
   /** Weather at scan time, or null when none was attached (on-device scans). */
   weather: {
     tempC: number;

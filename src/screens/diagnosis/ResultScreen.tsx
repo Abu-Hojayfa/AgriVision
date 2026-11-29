@@ -21,7 +21,6 @@ import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { addFollowUp, getLiveDiagnosis } from '@/lib/farmStore';
 import { formatTimestamp } from '@/lib/format';
 
-const TOMATO_DISEASE_IMG = require('../../../assets/images/tomato-disease.png');
 
 const BAND_COLOR: Record<string, string> = {
   high: '#2E7D32',
@@ -140,11 +139,11 @@ export function ResultScreen() {
         {/* ── Hero Card ───────────────────── */}
         <View style={[styles.heroCard, { backgroundColor: colors.paperDeep, borderColor: colors.rule }]}>
 
-          {/* Disease image for Late Blight */}
-          {diagnosis.diseaseName === 'Late Blight' && (
+          {/* The farmer's own scan photo, when this diagnosis has one */}
+          {diagnosis.imageUri && (
             <View style={styles.heroImgWrap}>
               <Image
-                source={TOMATO_DISEASE_IMG}
+                source={{ uri: diagnosis.imageUri }}
                 style={styles.heroImg}
                 contentFit="cover"
               />

@@ -364,6 +364,9 @@ export function HomeScreen() {
               <View style={[styles.diagnosisCropTag, { backgroundColor: colors.accent + '18' }]}>
                 <Text style={[styles.diagnosisCropText, { color: colors.accent }]}>{d.crop}</Text>
               </View>
+              {d.imageUri ? (
+                <Image source={{ uri: d.imageUri }} style={styles.diagnosisThumb} contentFit="cover" />
+              ) : null}
               <View style={styles.diagnosisBody}>
                 <Text style={[styles.diagnosisName, { color: colors.ink }]}>{d.diseaseName}</Text>
                 <Text style={[styles.diagnosisDate, { color: colors.inkMute }]}>
@@ -735,6 +738,7 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   diagnosisCropText: { fontSize: 10, fontWeight: '800', letterSpacing: 0.5 },
+  diagnosisThumb: { width: 44, height: 44, borderRadius: 9 },
   diagnosisBody: { flex: 1, gap: 2 },
   diagnosisName: { fontSize: 14, fontWeight: '600' },
   diagnosisDate: { fontSize: 11 },

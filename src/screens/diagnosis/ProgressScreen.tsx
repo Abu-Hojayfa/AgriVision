@@ -8,6 +8,7 @@ import { runPipeline, PIPELINE_STAGES } from '@/data/pipeline';
 import { runInference } from '@/model/inference';
 import { diagnosisFromPrediction } from '@/model/diagnosisFromPrediction';
 import { saveDiagnosis } from '@/lib/farmStore';
+import { persistScanPhoto } from '@/lib/photoStore';
 import { getCurrentLocation } from '@/lib/location';
 import { Icon, Icons, type IconName } from '@/components/ui/Icon';
 
@@ -66,6 +67,11 @@ export function ProgressScreen() {
           cropHint: crop,
           locationLabel,
         });
+        // Keep the farmer's photo with the diagnosis — copied out of the
+        // OS cache into app storage so History can't lose it.
+        if (imageUri) {
+          dx.imageUri = await persistScanPhoto(imageUri, dx.id).catch(() => imageUri);
+        }
         await saveDiagnosis(dx).catch(() => {});
         targetId = dx.id;
       } else {
