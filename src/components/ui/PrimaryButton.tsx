@@ -1,5 +1,5 @@
 import { Pressable, Text, View, ViewStyle } from 'react-native';
-import { Icon, Icons, type IconName } from './Icon';
+import { Icon, type IconName } from './Icon';
 import { useColors } from '../../theme';
 
 interface Props {

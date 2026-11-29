@@ -1,7 +1,6 @@
 import { ScrollView, View, Text, Image, StyleSheet } from 'react-native';
 import Constants from 'expo-constants';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useColors } from '@/theme';
 import { useT, useI18n, type Locale } from '@/i18n';
 import { useTheme, type ThemeMode } from '@/theme';
 import { SectionLabel } from '@/components/ui/SectionLabel';
@@ -10,7 +9,6 @@ import { SegmentedControl } from '@/components/ui/SegmentedControl';
 const APP_LOGO = require('../../../assets/images/logo.png');
 
 export function SettingsScreen() {
-  const colors = useColors();
   const t = useT();
   const { locale, setLocale } = useI18n();
   const { mode, setMode } = useTheme();

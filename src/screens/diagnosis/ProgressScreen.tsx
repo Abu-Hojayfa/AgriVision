@@ -100,7 +100,6 @@ export function ProgressScreen() {
         {PIPELINE_STAGES.map((stage, i) => {
           const isDone   = completed.has(stage.key);
           const isActive = !isDone && i === activeIndex;
-          const isPending= !isDone && !isActive;
           const meta     = STAGE_META[stage.key];
           const iconName = meta?.icon ?? 'check';
 

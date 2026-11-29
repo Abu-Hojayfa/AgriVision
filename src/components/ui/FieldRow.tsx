@@ -1,5 +1,4 @@
 import { Text, View } from 'react-native';
-import { useColors } from '../../theme';
 
 interface Props {
   label: string;
@@ -13,7 +12,6 @@ interface Props {
  * Clean definition-list row. Used for metadata in result/settings screens.
  */
 export function FieldRow({ label, value, mono = false, stacked = false, divider = true }: Props) {
-  const colors = useColors();
   return (
     <View
       className={`py-md ${divider ? 'border-b border-rule' : ''}`}

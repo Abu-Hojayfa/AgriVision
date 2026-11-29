@@ -1,16 +1,16 @@
-import { Platform } from 'react-native';
-
 /**
  * Token-only exports of typography metadata. These are plain numbers/strings
  * so they can be consumed by tools like tailwind.config.js without pulling in
  * React Native types.
  */
 
-const monoFamily = Platform.select({
-  ios: 'Menlo',
-  android: 'monospace',
-  default: 'monospace',
-});
+// NOTE: do not import 'react-native' here. tailwind.config.js loads this
+// file in plain Node at build time, where React Native's Flow-typed entry
+// point cannot be parsed — that breaks the whole Metro/NativeWind build.
+// A generic family name is also the honest value: the Tailwind config is
+// generated once for every platform, so a per-platform select() could
+// never take effect here anyway.
+const monoFamily = 'monospace';
 
 export const fontFamilies = {
   sans: undefined as undefined | string, // system font
@@ -19,16 +19,16 @@ export const fontFamilies = {
 
 type TokenEntry = { size: number; lh: number };
 
-export const fontSizes = {
-  display: { size: 32, lh: 36 } satisfies TokenEntry,
-  title: { size: 22, lh: 26 } satisfies TokenEntry,
-  heading: { size: 17, lh: 22 } satisfies TokenEntry,
-  body: { size: 15, lh: 22 } satisfies TokenEntry,
-  bodyMedium: { size: 15, lh: 22 } satisfies TokenEntry,
-  caption: { size: 12, lh: 16 } satisfies TokenEntry,
-  micro: { size: 10, lh: 14 } satisfies TokenEntry,
-  numXL: { size: 56, lh: 60 } satisfies TokenEntry,
-  numL: { size: 28, lh: 32 } satisfies TokenEntry,
-  numM: { size: 17, lh: 22 } satisfies TokenEntry,
-  numS: { size: 12, lh: 16 } satisfies TokenEntry,
-} as const;
+export const fontSizes: Record<string, TokenEntry> = {
+  display: { size: 32, lh: 36 },
+  title: { size: 22, lh: 26 },
+  heading: { size: 17, lh: 22 },
+  body: { size: 15, lh: 22 },
+  bodyMedium: { size: 15, lh: 22 },
+  caption: { size: 12, lh: 16 },
+  micro: { size: 10, lh: 14 },
+  numXL: { size: 56, lh: 60 },
+  numL: { size: 28, lh: 32 },
+  numM: { size: 17, lh: 22 },
+  numS: { size: 12, lh: 16 },
+};

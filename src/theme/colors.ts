@@ -10,9 +10,10 @@
  *     `./ThemeContext` so the active palette is read at runtime.
  */
 
+import { palettes } from './palettes';
+
 export { palettes, resolvePalette } from './palettes';
 export type { Palette, PaletteName } from './palettes';
-import { palettes } from './palettes';
 
 export const light = palettes.light;
 export const dark = palettes.dark;

@@ -4,7 +4,7 @@ import {
   NotoSansBengali_500Medium,
   NotoSansBengali_700Bold,
 } from '@expo-google-fonts/noto-sans-bengali';
-import { SplashScreen } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, type ReactNode } from 'react';
 import { ThemeProvider } from '@/theme';
 import { I18nProvider } from '@/i18n';
