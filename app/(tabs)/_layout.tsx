@@ -1,9 +1,11 @@
 import { Tabs, useRouter } from 'expo-router';
+import { useEffect, useRef } from 'react';
 import { View, Text, Pressable, Platform, StyleSheet } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Icon, Icons } from '@/components/ui/Icon';
 import { useColors } from '@/theme';
 import { useT } from '@/i18n';
+import { getPrefs } from '@/lib/farmStore';
 
 /**
  * Bottom navigation.
@@ -17,6 +19,21 @@ import { useT } from '@/i18n';
 export default function TabsLayout() {
   const colors = useColors();
   const t = useT();
+  const router = useRouter();
+  const gateChecked = useRef(false);
+
+  // First-run gate: until the farmer has completed (or skipped) setup,
+  // send them to /welcome once. The ref keeps this to a single check per
+  // mount; WelcomeScreen sets prefs.onboarded before routing back here.
+  useEffect(() => {
+    if (gateChecked.current) return;
+    gateChecked.current = true;
+    getPrefs()
+      .then((prefs) => {
+        if (!prefs.onboarded) router.replace('/welcome');
+      })
+      .catch(() => {});
+  }, [router]);
 
   return (
     <Tabs

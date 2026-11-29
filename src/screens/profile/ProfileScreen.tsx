@@ -17,6 +17,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useColors } from '@/theme';
 import { useT } from '@/i18n';
 import { Icon } from '@/components/ui/Icon';
+import { CROP_OPTIONS } from '@/data/crops';
 import {
   getPrefs,
   getProfile,
@@ -30,12 +31,6 @@ import {
 } from '@/lib/farmStore';
 
 const FARMER_AVATAR = require('../../../assets/images/farmer-avatar.png');
-
-const CROP_OPTIONS = [
-  'Rice', 'Tomato', 'Potato', 'Wheat', 'Maize', 'Chilli', 'Brinjal', 'Banana',
-  'Mango', 'Guava', 'Cucumber', 'Cabbage', 'Cauliflower', 'Bean', 'Papaya',
-  'Jute', 'Onion', 'Garlic',
-];
 
 /**
  * Profile — the farmer's OWN data only.
@@ -99,7 +94,8 @@ export function ProfileScreen() {
 
   const onReminders = async (value: boolean) => {
     setReminders(value);
-    await savePrefs({ followUpReminders: value }).catch(() => {});
+    const current = await getPrefs().catch(() => null);
+    await savePrefs({ followUpReminders: value, onboarded: current?.onboarded ?? false }).catch(() => {});
   };
 
   const handleCall = () => {

@@ -72,9 +72,11 @@ export async function saveProfile(profile: UserProfile): Promise<void> {
 // ── App preferences (real toggles only — every switch must do something) ──
 export interface AppPrefs {
   followUpReminders: boolean;
+  /** True once the farmer has completed (or skipped) first-run setup. */
+  onboarded: boolean;
 }
 
-const DEFAULT_PREFS: AppPrefs = { followUpReminders: true };
+const DEFAULT_PREFS: AppPrefs = { followUpReminders: true, onboarded: false };
 
 export async function getPrefs(): Promise<AppPrefs> {
   try {
@@ -84,6 +86,7 @@ export async function getPrefs(): Promise<AppPrefs> {
     return {
       followUpReminders:
         typeof parsed?.followUpReminders === 'boolean' ? parsed.followUpReminders : true,
+      onboarded: typeof parsed?.onboarded === 'boolean' ? parsed.onboarded : false,
     };
   } catch {
     return { ...DEFAULT_PREFS };

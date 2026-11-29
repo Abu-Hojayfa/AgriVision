@@ -35,6 +35,7 @@ function RootStack() {
         <Stack.Screen name="genuine-product" />
         <Stack.Screen name="settings" />
         <Stack.Screen name="about" />
+        <Stack.Screen name="welcome" options={{ gestureEnabled: false }} />
       </Stack>
     </View>
   );

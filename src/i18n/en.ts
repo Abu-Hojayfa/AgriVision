@@ -267,6 +267,17 @@ export const en = {
     privacyBody: 'Images and voice input are processed on-device or encrypted in transit. No data is sold to third parties.',
   },
 
+  // First-run setup
+  welcome: {
+    eyebrow: 'WELCOME',
+    title: 'Set up AgriVision for your farm.',
+    sub: 'Thirty seconds, once. Everything stays on this phone — no account, no sign-up.',
+    languageLabel: 'LANGUAGE / ভাষা',
+    start: 'Start using AgriVision',
+    skip: 'Skip for now',
+    privacyNote: 'You can change all of this later in Profile.',
+  },
+
   // Profile (the farmer's own data — entered by them, stored on-device)
   profile: {
     eyebrow: 'YOUR PROFILE',
