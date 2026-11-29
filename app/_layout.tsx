@@ -23,6 +23,16 @@ function RootStack() {
         <Stack.Screen name="scan" options={{ presentation: 'fullScreenModal' }} />
         <Stack.Screen name="diagnosis/progress" options={{ presentation: 'fullScreenModal' }} />
         <Stack.Screen name="diagnosis/[id]" />
+        <Stack.Screen name="help" />
+        <Stack.Screen name="spray-window" />
+        <Stack.Screen name="dose-calculator" />
+        <Stack.Screen name="fertilizer" />
+        <Stack.Screen name="market-prices" />
+        <Stack.Screen name="diary" />
+        <Stack.Screen name="damage-report" />
+        <Stack.Screen name="outbreaks" />
+        <Stack.Screen name="crop-calendar" />
+        <Stack.Screen name="genuine-product" />
       </Stack>
     </View>
   );

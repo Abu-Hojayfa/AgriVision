@@ -5,7 +5,9 @@ import {
   Pressable,
   StyleSheet,
   Platform,
+  Share,
 } from 'react-native';
+import { useState } from 'react';
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -15,6 +17,8 @@ import { ConfidenceBar } from '@/components/indicators/ConfidenceBar';
 import { StatusPill } from '@/components/ui/StatusPill';
 import { Icon, Icons, type IconName } from '@/components/ui/Icon';
 import { getDiagnosis } from '@/data/diagnoses';
+import { PrimaryButton } from '@/components/ui/PrimaryButton';
+import { addFollowUp } from '@/lib/farmStore';
 import { formatTimestamp } from '@/lib/format';
 
 const TOMATO_DISEASE_IMG = require('../../../assets/images/tomato-disease.png');
@@ -59,6 +63,7 @@ export function ResultScreen() {
   const colors = useColors();
   const t = useT();
   const diagnosis = getDiagnosis(id ?? '');
+  const [followUpSet, setFollowUpSet] = useState(false);
 
   if (!diagnosis) {
     return (
@@ -175,7 +180,7 @@ export function ResultScreen() {
 
         {/* ── Recommendations ─────────────── */}
         <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.inkMute }]}>WHAT TO DO</Text>
+          <Text style={[styles.sectionTitle, { color: colors.inkMute }]}>{t('resultExtra.planTitle')}</Text>
           {diagnosis.recommendations.map((rec, i) => {
             const cat = rec.category ?? 'treatment';
             const color = categoryColor(cat);
@@ -203,6 +208,12 @@ export function ResultScreen() {
                 <View style={styles.recBody}>
                   <Text style={[styles.recCategory, { color }]}>
                     {CATEGORY_LABEL[cat] ?? cat.toUpperCase()}
+                    {'  ·  '}
+                    {rec.priority <= 1
+                      ? t('resultExtra.today')
+                      : rec.priority === 2
+                        ? t('resultExtra.nextDays')
+                        : t('resultExtra.thisWeek')}
                   </Text>
                   <Text style={[styles.recText, { color: colors.inkSoft }]}>{rec.text}</Text>
                 </View>
@@ -212,6 +223,48 @@ export function ResultScreen() {
               </View>
             );
           })}
+        </View>
+
+        {/* ── Actions ─────────────────────── */}
+        <View style={styles.section}>
+          <PrimaryButton
+            label={t('resultExtra.findHelp')}
+            leftIcon="lifebuoy"
+            onPress={() => router.push('/help')}
+          />
+          <View style={{ height: 10 }} />
+          <View style={styles.actionRow}>
+            <View style={{ flex: 1 }}>
+              <PrimaryButton
+                label={t('resultExtra.share')}
+                variant="secondary"
+                leftIcon="share-variant-outline"
+                onPress={() => {
+                  const pct = Math.round(diagnosis.confidenceScore * 100);
+                  Share.share({
+                    message: `AgriVision — ${diagnosis.crop}: ${diagnosis.diseaseName} (${pct}% confidence). Severity ${diagnosis.severityPct}%, risk ${diagnosis.riskLevel}. ${diagnosis.location}, ${formatTimestamp(diagnosis.capturedAt)}.`,
+                  }).catch(() => {});
+                }}
+              />
+            </View>
+            <View style={{ width: 10 }} />
+            <View style={{ flex: 1 }}>
+              <PrimaryButton
+                label={followUpSet ? t('resultExtra.followUpSet') : t('resultExtra.followUp')}
+                variant="secondary"
+                leftIcon="bell-outline"
+                disabled={followUpSet}
+                onPress={async () => {
+                  await addFollowUp(
+                    diagnosis.id,
+                    `${diagnosis.crop} — ${diagnosis.diseaseName}`,
+                    5,
+                  );
+                  setFollowUpSet(true);
+                }}
+              />
+            </View>
+          </View>
         </View>
 
         {/* ── Evidence ────────────────────── */}
@@ -373,6 +426,7 @@ const styles = StyleSheet.create({
   // Section
   section: { marginTop: 22, gap: 8 },
   sectionTitle: { fontSize: 11, fontWeight: '700', letterSpacing: 1 },
+  actionRow: { flexDirection: 'row' },
 
   // Recommendations
   recCard: {

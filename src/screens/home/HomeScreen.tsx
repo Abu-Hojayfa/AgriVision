@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
   ScrollView,
   View,
@@ -8,7 +8,8 @@ import {
   Platform,
 } from 'react-native';
 import { Image } from 'expo-image';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
+import { completeFollowUp, listFollowUps, type FollowUp } from '@/lib/farmStore';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useColors } from '@/theme';
 import { useT } from '@/i18n';
@@ -58,6 +59,19 @@ function getGreetingKey(): 'morning' | 'afternoon' | 'evening' | 'night' {
   return 'night';
 }
 
+const SERVICES = [
+  { route: '/help', icon: 'lifebuoy', titleKey: 'tools.help', subKey: 'tools.helpSub' },
+  { route: '/spray-window', icon: 'spray', titleKey: 'tools.spray', subKey: 'tools.spraySub' },
+  { route: '/dose-calculator', icon: 'calculator-variant-outline', titleKey: 'tools.dose', subKey: 'tools.doseSub' },
+  { route: '/fertilizer', icon: 'sack-outline', titleKey: 'tools.fert', subKey: 'tools.fertSub' },
+  { route: '/market-prices', icon: 'scale-balance', titleKey: 'tools.market', subKey: 'tools.marketSub' },
+  { route: '/diary', icon: 'notebook-outline', titleKey: 'tools.diary', subKey: 'tools.diarySub' },
+  { route: '/outbreaks', icon: 'radar', titleKey: 'tools.outbreaks', subKey: 'tools.outbreaksSub' },
+  { route: '/crop-calendar', icon: 'calendar-month-outline', titleKey: 'tools.calendar', subKey: 'tools.calendarSub' },
+  { route: '/damage-report', icon: 'file-document-outline', titleKey: 'tools.damage', subKey: 'tools.damageSub' },
+  { route: '/genuine-product', icon: 'shield-check-outline', titleKey: 'tools.genuine', subKey: 'tools.genuineSub' },
+];
+
 export function HomeScreen() {
   const router = useRouter();
   const colors = useColors();
@@ -83,6 +97,16 @@ export function HomeScreen() {
     }
     loadData();
   }, []);
+
+  const [followUps, setFollowUps] = useState<FollowUp[]>([]);
+
+  const loadFollowUps = useCallback(() => {
+    listFollowUps().then((items) =>
+      setFollowUps(items.filter((f) => !f.done)),
+    );
+  }, []);
+
+  useFocusEffect(loadFollowUps);
 
   const greetingKey = getGreetingKey();
 
@@ -200,6 +224,72 @@ export function HomeScreen() {
             </Pressable>
           </View>
         </View>
+
+        {/* ── Farm Services ───────────────────────── */}
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <Text style={[styles.sectionTitle, { color: colors.inkMute }]}>
+              {t('tools.servicesTitle')}
+            </Text>
+          </View>
+          <View style={styles.servicesGrid}>
+            {SERVICES.map((svc) => (
+              <Pressable
+                key={svc.route}
+                style={[styles.serviceCard, { backgroundColor: colors.paperDeep, borderColor: colors.rule }]}
+                onPress={() => router.push(svc.route as any)}
+              >
+                <View style={[styles.serviceIconWrap, { backgroundColor: colors.accent + '16' }]}>
+                  <Icon name={svc.icon as any} size="lg" color={colors.accent} />
+                </View>
+                <Text style={[styles.serviceTitle, { color: colors.ink }]}>{t(svc.titleKey)}</Text>
+                <Text style={[styles.serviceSub, { color: colors.inkMute }]}>{t(svc.subKey)}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+
+        {/* ── Follow-ups due ──────────────────────── */}
+        {followUps.length > 0 ? (
+          <View style={styles.section}>
+            <View style={styles.sectionHeader}>
+              <Text style={[styles.sectionTitle, { color: colors.inkMute }]}>
+                {t('tools.followUpsTitle')}
+              </Text>
+              <View style={styles.alertBadge}>
+                <Text style={styles.alertBadgeText}>{followUps.length}</Text>
+              </View>
+            </View>
+            {followUps.map((f) => {
+              const due = new Date(f.dueAt) <= new Date();
+              return (
+                <View
+                  key={f.id}
+                  style={[styles.alertRow, { backgroundColor: colors.paperDeep, borderColor: colors.rule }]}
+                >
+                  <View style={[styles.alertDot, { backgroundColor: due ? '#D32F2F' : '#F59E0B' }]} />
+                  <View style={styles.alertContent}>
+                    <Text style={[styles.alertTitle, { color: colors.ink }]}>{f.label}</Text>
+                    <Text style={[styles.alertMeta, { color: colors.inkMute }]}>
+                      {t('tools.followUpCheck')} · {new Date(f.dueAt).toLocaleDateString('en-GB')}
+                    </Text>
+                  </View>
+                  <Pressable
+                    onPress={async () => {
+                      await completeFollowUp(f.id);
+                      loadFollowUps();
+                    }}
+                    style={[styles.followDoneBtn, { borderColor: colors.accent }]}
+                  >
+                    <Text style={[styles.followDoneText, { color: colors.accent }]}>
+                      {t('tools.followUpDone')}
+                    </Text>
+                  </Pressable>
+                </View>
+              );
+            })}
+          </View>
+        ) : null}
 
         {/* ── Active Alerts ───────────────────────── */}
         <View style={styles.section}>
@@ -497,6 +587,30 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   sectionTitle: { fontSize: 11, fontWeight: '700', letterSpacing: 1 },
+  servicesGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  serviceCard: {
+    width: '48.5%',
+    borderWidth: 1,
+    borderRadius: 14,
+    padding: 14,
+  },
+  serviceIconWrap: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 10,
+  },
+  serviceTitle: { fontSize: 14, fontWeight: '700' },
+  serviceSub: { fontSize: 11, marginTop: 3, lineHeight: 15 },
+  followDoneBtn: {
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  followDoneText: { fontSize: 12, fontWeight: '700' },
   sectionLink: { fontSize: 11, fontWeight: '700', letterSpacing: 0.5 },
   alertBadge: {
     width: 20,
