@@ -169,6 +169,7 @@ export const en = {
     voiceNoSpeech: 'No speech was heard. Try again, closer to the phone.',
     voiceNetwork: 'Speech recognition on this phone needs a network connection right now.',
     voiceError: 'Voice recognition failed. Tap a question below instead.',
+    voiceBusy: 'The voice service is busy — wait a moment and tap the mic again.',
     voiceProtoNote: 'Prototype: dialect speech may be transcribed imperfectly \u2014 check the text we heard before trusting the match.',
   },
 

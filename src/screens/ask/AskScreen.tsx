@@ -5,6 +5,7 @@ import {
   ScrollView,
   StyleSheet,
   Linking,
+  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import React, { useEffect, useRef, useState } from 'react';
@@ -16,7 +17,7 @@ import { useColors } from '@/theme';
 import { useT, useI18n } from '@/i18n';
 import { Icon } from '@/components/ui/Icon';
 import { FAQ } from '@/data/faq';
-import { matchFaq } from '@/lib/faqMatch';
+import { matchFaqBest, voiceBiasStrings } from '@/lib/faqMatch';
 
 /**
  * Ask tab — an offline field guide, not a simulated chat.
@@ -33,8 +34,64 @@ import { matchFaq } from '@/lib/faqMatch';
  * all depend on the device's speech service — every failure lands in an
  * honest notice, never a silent dead button. Requires a dev build
  * (native module); it does not work in Expo Go.
+ *
+ * Android service choice matters: the system default recognizer may be
+ * an OEM service (e.g. Samsung Bixby) with weak or no Bangla. On Android
+ * we therefore enumerate the installed recognition services and prefer a
+ * Google one that reports bn support (see pickServicePackage below),
+ * instead of silently trusting the default.
  */
 const VOICE_LOCALE = 'bn-BD';
+
+/** Google speech services, in preference order: the Google app's
+ *  server recognizer (broadest bn-BD support), then on-device
+ *  (com.google.android.as), then Speech Services by Google. */
+const GOOGLE_SERVICES = [
+  'com.google.android.googlequicksearchbox',
+  'com.google.android.as',
+  'com.google.android.tts',
+];
+
+interface ServicePick {
+  /** Package to pass as androidRecognitionServicePackage; undefined = system default. */
+  pkg?: string;
+  /** True when Google services exist but verifiably report no Bangla. */
+  noBn: boolean;
+}
+
+/**
+ * Pick the Android recognition service for a bn-BD session.
+ * A service whose locale list is empty cannot be verified (Android ≤12
+ * reports nothing) — Google services recognise bn-BD server-side, so an
+ * unverifiable Google service is still preferred over the OEM default.
+ */
+async function pickServicePackage(): Promise<ServicePick> {
+  let services: string[] = [];
+  try {
+    services = ExpoSpeechRecognitionModule.getSpeechRecognitionServices() ?? [];
+  } catch {
+    return { noBn: false };
+  }
+  const candidates = GOOGLE_SERVICES.filter((p) => services.includes(p));
+  let sawLocaleList = false;
+  for (const pkg of candidates) {
+    try {
+      const { locales } = await ExpoSpeechRecognitionModule.getSupportedLocales({
+        androidRecognitionServicePackage: pkg,
+      });
+      if (locales.length === 0) return { pkg, noBn: false };
+      sawLocaleList = true;
+      if (locales.some((l) => l.toLowerCase().startsWith('bn'))) {
+        return { pkg, noBn: false };
+      }
+      // This service verifiably lacks Bangla — try the next one.
+    } catch {
+      return { pkg, noBn: false }; // locale check failed; don't block on it
+    }
+  }
+  if (candidates.length > 0 && sawLocaleList) return { noBn: true };
+  return { noBn: false };
+}
 
 export function AskScreen() {
   const colors = useColors();
@@ -52,17 +109,26 @@ export function AskScreen() {
   const cardY = useRef<Record<string, number>>({});
 
   useSpeechRecognitionEvent('result', (event) => {
-    const text = event.results[0]?.transcript ?? '';
     if (!event.isFinal) {
-      setPartial(text);
+      setPartial(event.results[0]?.transcript ?? '');
       return;
     }
     setPartial('');
-    setHeard(text);
-    const match = matchFaq(text);
-    if (match) {
-      setMatchedId(match.entry.id);
-      setOpenId(match.entry.id);
+    // Match against ALL returned alternatives, not just the top one —
+    // for dialect speech a lower alternative often matches the guide
+    // when the top transcript is garbled. Show the version that matched.
+    const texts = event.results
+      .map((r) => r.transcript)
+      .filter((s) => s && s.trim().length > 0);
+    if (texts.length === 0) {
+      setNotice(t('ask.voiceNoSpeech'));
+      return;
+    }
+    const best = matchFaqBest(texts);
+    setHeard(best ? best.transcript : texts[0]);
+    if (best) {
+      setMatchedId(best.match.entry.id);
+      setOpenId(best.match.entry.id);
       setNotice(null);
     } else {
       setMatchedId(null);
@@ -85,6 +151,17 @@ export function AskScreen() {
         return;
       case 'not-allowed':
         setNotice(t('ask.voicePermDenied'));
+        return;
+      case 'busy':
+      case 'too-many-requests':
+        // Recognizer wedged by an earlier session — reset it so the
+        // next tap starts clean, and say so instead of a generic error.
+        try {
+          ExpoSpeechRecognitionModule.abort();
+        } catch {
+          // Nothing to reset.
+        }
+        setNotice(t('ask.voiceBusy'));
         return;
       case 'language-not-supported':
         setNotice(t('ask.voiceNoBn'));
@@ -139,17 +216,30 @@ export function AskScreen() {
         setNotice(t('ask.voiceUnavailable'));
         return;
       }
-      // Check bn-BD support when the service reports its locales. An empty
-      // list means "unknown" on some Android services — proceed and let the
-      // recognizer's own language-not-supported error speak if it fails.
-      try {
-        const { locales } = await ExpoSpeechRecognitionModule.getSupportedLocales({});
-        if (locales.length > 0 && !locales.some((l) => l.toLowerCase().startsWith('bn'))) {
+      // Android: choose a Google speech service that supports Bangla
+      // rather than trusting the OEM default (which may be e.g. Bixby).
+      // iOS has a single system recognizer — nothing to choose.
+      let servicePackage: string | undefined;
+      if (Platform.OS === 'android') {
+        const pick = await pickServicePackage();
+        if (pick.noBn) {
           setNotice(t('ask.voiceNoBn'));
           return;
         }
-      } catch {
-        // Locale listing is best-effort only.
+        servicePackage = pick.pkg;
+      } else {
+        // iOS: check bn support on the single system recognizer. An
+        // empty list means "unknown" — proceed and let the recognizer's
+        // own language-not-supported error speak if it fails.
+        try {
+          const { locales } = await ExpoSpeechRecognitionModule.getSupportedLocales({});
+          if (locales.length > 0 && !locales.some((l) => l.toLowerCase().startsWith('bn'))) {
+            setNotice(t('ask.voiceNoBn'));
+            return;
+          }
+        } catch {
+          // Locale listing is best-effort only.
+        }
       }
       const perm = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
       if (!perm.granted) {
@@ -161,6 +251,14 @@ export function AskScreen() {
         lang: VOICE_LOCALE,
         interimResults: true,
         continuous: false,
+        maxAlternatives: 5,
+        // Bias the recognizer toward the guide's own vocabulary —
+        // short dialect utterances match far more often when the
+        // service expects crop/disease words.
+        contextualStrings: voiceBiasStrings(),
+        ...(servicePackage
+          ? { androidRecognitionServicePackage: servicePackage }
+          : {}),
       });
     } catch {
       setListening(false);

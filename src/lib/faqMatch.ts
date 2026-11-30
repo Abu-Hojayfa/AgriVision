@@ -107,3 +107,42 @@ export function matchFaq(transcript: string): FaqMatch | null {
   if (runnerUp && runnerUp.score >= best.score) return null; // tie — no clear intent
   return { entry: best.entry, score: best.score, runnerUpScore: runnerUp?.score ?? 0 };
 }
+
+/**
+ * Match against several recognizer alternatives. Android's recognizer
+ * returns up to 5 candidate transcripts; the top one is often the most
+ * garbled for dialect speech, while a lower alternative may match the
+ * guide cleanly. Returns the highest-scoring match and the transcript
+ * that produced it (so the UI shows the farmer the version that matched).
+ */
+export function matchFaqBest(
+  transcripts: string[],
+): { match: FaqMatch; transcript: string } | null {
+  let best: { match: FaqMatch; transcript: string } | null = null;
+  for (const text of transcripts) {
+    const match = matchFaq(text);
+    if (match && (!best || match.score > best.match.score)) {
+      best = { match, transcript: text };
+    }
+  }
+  return best;
+}
+
+/**
+ * Vocabulary handed to the speech recognizer as contextual biasing
+ * strings (Android API 33+ EXTRA_BIASING_STRINGS; iOS contextualStrings).
+ * Biasing toward the guide's own crop/disease vocabulary measurably
+ * improves short, noisy utterances — the recognizer prefers words it
+ * has been told to expect.
+ */
+export function voiceBiasStrings(): string[] {
+  const out = new Set<string>();
+  for (const words of Object.values(KEYWORDS)) {
+    for (const w of words) out.add(w);
+  }
+  for (const entry of FAQ) {
+    out.add(entry.q.bn);
+    out.add(entry.q.en);
+  }
+  return [...out];
+}

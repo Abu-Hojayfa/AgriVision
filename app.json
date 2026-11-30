@@ -51,7 +51,9 @@
           "speechRecognitionPermission": "AgriVision uses speech recognition to turn your spoken Bangla question into text.",
           "androidSpeechServicePackages": [
             "com.google.android.googlequicksearchbox",
-            "com.google.android.tts"
+            "com.google.android.as",
+            "com.google.android.tts",
+            "com.samsung.android.bixby.agent"
           ]
         }
       ]
