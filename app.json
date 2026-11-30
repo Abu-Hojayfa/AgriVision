@@ -43,6 +43,17 @@
           "photosPermission": "AgriVision uses your photos so you can diagnose a leaf from your gallery.",
           "cameraPermission": "AgriVision uses the camera so you can photograph a leaf for diagnosis."
         }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "AgriVision uses the microphone so you can ask a field-guide question by voice.",
+          "speechRecognitionPermission": "AgriVision uses speech recognition to turn your spoken Bangla question into text.",
+          "androidSpeechServicePackages": [
+            "com.google.android.googlequicksearchbox",
+            "com.google.android.tts"
+          ]
+        }
       ]
     ],
     "experiments": {
